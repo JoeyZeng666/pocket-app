@@ -30,7 +30,7 @@ test('identical applications in the same workspace never mix statements, files o
       params: { title: name + '-' + idx },
     })
   })
-  for (const result of await Promise.all(jobs)) assert.equal(result.changes, 1)
+  for (const result of await Promise.all(jobs)) assert.equal(result.changes, 1, JSON.stringify(result))
   for (const name of names) {
     const result = await api('api/execute?app=' + name, {
       revision: revisions[name],

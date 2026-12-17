@@ -46,15 +46,21 @@ export function validateName(name: string): string {
   return name
 }
 
-export function verifyPath(file: string, directory = false) {
+function verifyIfPresent(file: string, directory = false) {
   const stat = lstatSync(file, { throwIfNoEntry: false })
-  if (!stat) throw new AppError('MISSING_FILE', 'Missing ' + basename(file), 404)
+  if (!stat) return
   if (stat.isSymbolicLink() || (directory ? !stat.isDirectory() : !stat.isFile() || stat.nlink !== 1)) {
     throw new AppError(
       'UNSAFE_PATH',
       'Expected a regular ' + (directory ? 'directory' : 'file') + ': ' + basename(file),
     )
   }
+  return stat
+}
+
+export function verifyPath(file: string, directory = false) {
+  const stat = verifyIfPresent(file, directory)
+  if (!stat) throw new AppError('MISSING_FILE', 'Missing ' + basename(file), 404)
   return stat
 }
 
@@ -83,11 +89,10 @@ export function openApp(dir: string): AppFiles {
     throw new AppError('SOURCE_LIMIT', 'app.oui exceeds 256 KiB.')
   verifyPath(app.assets, true)
   // Folders created before the script bridge still open without modification.
-  if (lstatSync(app.scripts, { throwIfNoEntry: false })) verifyPath(app.scripts, true)
+  verifyIfPresent(app.scripts, true)
   verifyPath(app.db)
-  for (const path of sidecars(app.db)) {
-    if (lstatSync(path, { throwIfNoEntry: false })) verifyPath(path)
-  }
+  // SQLite may remove a journal between two stats while another tab commits.
+  for (const path of sidecars(app.db)) verifyIfPresent(path)
   return app
 }
 

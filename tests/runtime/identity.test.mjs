@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {
+import { syncBuiltinESMExports } from 'node:module'
+import fs, {
   copyFileSync,
   existsSync,
   mkdirSync,
@@ -23,6 +24,26 @@ import {
   historyDir,
 } from '../../dist/runtime/index.js'
 import { listHistory } from '../../dist/runtime/history.js'
+
+test('a journal disappearing after inspection does not make the app unreadable', t => {
+  const app = fixture(t)
+  const journal = app.db + '-journal'
+  writeFileSync(journal, 'transient')
+  const stat = fs.lstatSync
+  const mock = t.mock.method(fs, 'lstatSync', (path, options) => {
+    const observed = stat(path, options)
+    if (path === journal && observed) fs.unlinkSync(journal)
+    return observed
+  })
+  syncBuiltinESMExports()
+  try {
+    assert.deepEqual(openApp(app.root), app)
+    assert.equal(existsSync(journal), false)
+  } finally {
+    mock.mock.restore()
+    syncBuiltinESMExports()
+  }
+})
 
 function replaceDb(app) {
   const path = join(app.root, 'new.sqlite')

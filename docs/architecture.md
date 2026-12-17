@@ -29,6 +29,8 @@ One package ships a CLI, a JS API and the browser build. Internally the source i
 
 `runtime/index.ts` is the public npm entry. It re-exports selected APIs across layers. Internal code imports the owning module directly. `tests/architecture/layers.test.mjs` checks boundaries, import cycles, browser imports and reachability from the CLI, API, browser and worker. TypeScript rejects unused locals and parameters. The build writes the component schema once so the server parser can run without React.
 
+The build uses esbuild's normal resolver first. When a coding agent can read its workspace but cannot list a parent folder, `scripts/bundle.mjs` retries with [an import resolver](https://esbuild.github.io/plugins/#on-resolve) that uses the local dependency tree. Both paths bundle the same entry points and check the emitted imports and third-party licenses. Other build errors remain visible.
+
 ## Handing over a local app
 
 `cli/service.ts` owns `start`, `status` and `stop`. The launcher waits for the background process to bind both the loopback web server and the local control pipe. It then checks the pipe from the parent process before returning the app URL. A canonical folder path and PocketApp home identify the service. On Windows the control channel is a named pipe. On Unix it uses a socket under a private per-user directory. The browser has no shutdown endpoint. No PID or service files go in the app.

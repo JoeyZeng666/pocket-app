@@ -1,5 +1,5 @@
 import './check-examples.mjs'
-import { build } from 'esbuild'
+import { build } from './bundle.mjs'
 import { chmodSync, cpSync, writeFileSync, rmSync, renameSync, readFileSync, readdirSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { resolve, join } from 'node:path'

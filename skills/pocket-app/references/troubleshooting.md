@@ -21,7 +21,9 @@
 | Attachment is missing | Store the Upload result including the asset/ prefix and copy the complete folder. |
 | INVALID_SCRIPT | Verify the exact filename, extension, UTF-8 content and declared parameter names. The entry must be a regular file under Scripts/. |
 | SCRIPT_TRIGGER | Use a top-level Mutation with @Run from a button. A script cannot be an automatic Query. |
-| INTERPRETER | Set POCKET_PYTHON to an absolute executable path before starting Studio. Make sure the agent installed dependencies for that interpreter. |
+| INTERPRETER | Install dependencies for the intended interpreter. Set POCKET_PYTHON to its absolute path and restart the service. |
 | SCRIPT_OUTPUT | Write exactly one UTF-8 JSON object to stdout and keep logs on stderr. |
 | SCRIPT_FAILED or SCRIPT_TIMEOUT | Check any files already written. Reproduce with synthetic inputs in a copy using the [script guide](scripts.md). |
-| Skill has no executable | Use the runtime bundled in the release archive or run npm ci and npm run build in the source checkout. |
+| Skill has no executable | Use the CLI included by the project skill installer or run npm ci and npm run build in the source checkout. |
+| PORT_CONFLICT | The app is already running. Check status and use that URL, or stop the service before choosing a different port. |
+| Service disappeared | Use the same app folder and POCKET_APP_HOME for every command. If the host stops background processes, use run in a persistent local terminal. |
