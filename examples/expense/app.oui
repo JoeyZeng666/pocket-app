@@ -1,0 +1,38 @@
+root = App([header, metrics, charts, plan, editor, history], "票据记账本")
+$month = ""
+$filter = "全部分类"
+$title = ""
+$amount = ""
+$category = "餐饮"
+$day = ""
+$note = ""
+$receipt = ""
+$selected = ""
+$editing = ""
+header = Grid([Text("收支概览", "title"), Input("月份", $month, "month")], 2)
+summary = Query("WITH totals AS (SELECT coalesce(nullif(:month,''),strftime('%Y-%m','now','localtime')) AS period, coalesce(sum(amount_cents),0) AS cents, count(*) AS entries FROM expenses WHERE strftime('%Y-%m',spent_on)=coalesce(nullif(:month,''),strftime('%Y-%m','now','localtime'))) SELECT period, printf('¥%.2f', cents/100.0) AS spent, entries, printf('¥%.2f', coalesce(cents/100.0/nullif(entries,0),0)) AS average, cents, coalesce(b.amount_cents,0) AS cap, printf('¥%.2f', b.amount_cents/100.0) AS budget, printf('¥%.2f', abs(b.amount_cents-cents)/100.0) AS balance FROM totals LEFT JOIN budgets b ON b.month=period", {month:$month}, {rows:[]})
+metrics = Grid([Metric("总支出", summary.rows[0].spent, summary.rows[0].period, "accent"), Metric("支出笔数", summary.rows[0].entries, "全部分类"), Metric("单笔均额", summary.rows[0].average, "每笔支出", "warm")], 3)
+mix = Query("SELECT category AS label, sum(amount_cents)/100.0 AS value FROM expenses WHERE strftime('%Y-%m',spent_on)=coalesce(nullif(:month,''),strftime('%Y-%m','now','localtime')) GROUP BY category ORDER BY value DESC", {month:$month}, {rows:[]})
+trend = Query("WITH offsets(n) AS (VALUES(5),(4),(3),(2),(1),(0)), months AS (SELECT date(coalesce(nullif(:month,''),strftime('%Y-%m','now','localtime')) || '-01','-' || n || ' months') AS start FROM offsets) SELECT substr('01月02月03月04月05月06月07月08月09月10月11月12月', 3*CAST(strftime('%m',start) AS INTEGER)-2,3) AS label, coalesce(sum(amount_cents),0)/100.0 AS value FROM months LEFT JOIN expenses ON spent_on>=start AND spent_on<date(start,'+1 month') GROUP BY start ORDER BY start", {month:$month}, {rows:[]})
+breakdown = summary.rows[0].entries == 0 ? Card([Text("添加一笔支出后查看分类统计。", "muted")], "分类占比") : Chart("donut", mix.rows, "分类占比")
+$interval = "按日"
+daily = Query("WITH RECURSIVE days(day) AS (SELECT date(coalesce(nullif(:month,''),strftime('%Y-%m','now','localtime')) || '-01') UNION ALL SELECT date(day,'+1 day') FROM days WHERE day < date(day,'start of month','+1 month','-1 day')) SELECT strftime('%m-%d',day) AS label, coalesce(sum(amount_cents),0)/100.0 AS value FROM days LEFT JOIN expenses ON spent_on=day GROUP BY day ORDER BY day", {month:$month}, {rows:[]})
+timeline = $interval == "按日" ? Chart("line", daily.rows, "每日花费") : Chart("line", trend.rows, "最近六个月")
+charts = Grid([breakdown, Stack([Select("趋势", $interval, ["按日", "按月"]), timeline])], 2)
+$budget = ""
+setBudget = Mutation("INSERT INTO budgets(month,amount_cents) VALUES (coalesce(nullif(:month,''),strftime('%Y-%m','now','localtime')),CAST(round(CAST(:amount AS REAL) * 100) AS INTEGER)) ON CONFLICT(month) DO UPDATE SET amount_cents=excluded.amount_cents", {month:$month, amount:$budget})
+status = summary.rows[0].cents > summary.rows[0].cap ? Text("超支 " + summary.rows[0].balance, "danger") : Text(summary.rows[0].balance + " 可用", "success")
+meter = summary.rows[0].cap > 0 ? Stack([Progress(summary.rows[0].cents / 100, summary.rows[0].cap / 100, "预算 · " + summary.rows[0].budget), status]) : Text("给这个月设置支出上限。", "muted")
+plan = Card([Grid([meter, Stack([Input("本月预算", $budget, "number", "人民币"), Button("保存预算", Action([@Run(setBudget), @Run(summary), @Reset($budget)]), "secondary")], "row")], 2)], "月度计划")
+add = Mutation("INSERT INTO expenses(title,amount_cents,category,spent_on,receipt,note) VALUES (trim(:title),CAST(round(CAST(:amount AS REAL) * 100) AS INTEGER),:category,coalesce(nullif(:day,''), CASE WHEN coalesce(nullif(:month,''),strftime('%Y-%m','now','localtime')) = strftime('%Y-%m','now','localtime') THEN date('now','localtime') ELSE coalesce(nullif(:month,''),strftime('%Y-%m','now','localtime')) || '-01' END),nullif(:receipt,''),nullif(trim(:note),''))", {title:$title, amount:$amount, category:$category, day:$day, receipt:$receipt, note:$note, month:$month})
+update = Mutation("UPDATE expenses SET title=trim(:title),amount_cents=CAST(round(CAST(:amount AS REAL) * 100) AS INTEGER),category=:category,spent_on=coalesce(nullif(:day,''), CASE WHEN coalesce(nullif(:month,''),strftime('%Y-%m','now','localtime')) = strftime('%Y-%m','now','localtime') THEN date('now','localtime') ELSE coalesce(nullif(:month,''),strftime('%Y-%m','now','localtime')) || '-01' END),receipt=nullif(:receipt,''),note=nullif(trim(:note),'') WHERE id=:id", {title:$title, amount:$amount, category:$category, day:$day, receipt:$receipt, note:$note, month:$month, id:$editing})
+remove = Mutation("DELETE FROM expenses WHERE id=:id", {id:$selected})
+createButton = Button("记一笔", Action([@Run(add), @Run(ledger), @Run(summary), @Run(mix), @Run(trend), @Run(daily), @Run(detail), @Reset($title), @Reset($amount), @Reset($day), @Reset($category), @Reset($note), @Reset($receipt), @Reset($editing), @Reset($selected), @Reset($filter)]))
+saveButtons = Stack([Button("保存修改", Action([@Run(update), @Run(ledger), @Run(summary), @Run(mix), @Run(trend), @Run(daily), @Run(detail), @Reset($title), @Reset($amount), @Reset($day), @Reset($category), @Reset($note), @Reset($receipt), @Reset($editing), @Reset($selected), @Reset($filter)])), Button("取消", Action([@Reset($title), @Reset($amount), @Reset($day), @Reset($category), @Reset($note), @Reset($receipt), @Reset($editing), @Reset($selected)]), "ghost")], "row")
+formActions = $editing == "" ? createButton : saveButtons
+editor = Card([Grid([Input("名称", $title, "text", "商户名或用途"), Input("金额", $amount, "number", "人民币"), Select("分类", $category, ["餐饮", "日用", "交通", "居家", "健康", "购物", "休闲", "其他"]), Input("日期", $day, "date")], 2), Input("备注", $note, "text", "选填"), Upload("票据照片", $receipt), formActions], $editing == "" ? "新增支出" : "编辑支出", "留空记在今天。选择其他月份时，默认记在该月第一天。")
+ledger = Query("SELECT id,title,spent_on || '  ·  ' || category || coalesce('  ·  ' || nullif(note,''),'') AS subtitle,printf('¥%.2f',amount_cents/100.0) AS value,receipt AS image FROM expenses WHERE strftime('%Y-%m',spent_on)=coalesce(nullif(:month,''),strftime('%Y-%m','now','localtime')) AND (:filter='全部分类' OR category=:filter) ORDER BY spent_on DESC,id DESC", {month:$month, filter:$filter}, {rows:[]})
+detail = Query("SELECT id,title,printf('%.2f',amount_cents/100.0) AS amount,category,spent_on,coalesce(receipt,'') AS receipt,coalesce(note,'') AS note FROM expenses WHERE id=:id AND strftime('%Y-%m',spent_on)=coalesce(nullif(:month,''),strftime('%Y-%m','now','localtime')) AND (:filter='全部分类' OR category=:filter)", {id:$selected, month:$month, filter:$filter}, {rows:[]})
+editButton = Button("编辑支出", Action([@Set($editing, detail.rows[0].id), @Set($title, detail.rows[0].title), @Set($amount, detail.rows[0].amount), @Set($category, detail.rows[0].category), @Set($day, detail.rows[0].spent_on), @Set($note, detail.rows[0].note), @Set($receipt, detail.rows[0].receipt)]), "secondary")
+selection = @Count(detail.rows) > 0 ? Stack([Text(detail.rows[0].title, "heading"), editButton, Button("删除支出", Action([@Run(remove), @Run(ledger), @Run(summary), @Run(mix), @Run(trend), @Run(daily), @Run(detail), @Reset($title), @Reset($amount), @Reset($day), @Reset($category), @Reset($note), @Reset($receipt), @Reset($editing), @Reset($selected)]), "danger")], "row") : Text("选中一笔支出后可以编辑或删除。", "muted")
+history = Card([Select("按分类筛选", $filter, ["全部分类", "餐饮", "日用", "交通", "居家", "健康", "购物", "休闲", "其他"]), selection, Records(ledger.rows, $selected, "没有匹配的支出记录。")], "支出明细")

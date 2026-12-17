@@ -1,0 +1,12 @@
+root = App([form, directory], "Contacts")
+$name = ""
+$email = ""
+$team = "Studio"
+$find = ""
+$group = "All"
+$id = ""
+add = Mutation("INSERT INTO contacts(name,email,team) SELECT trim(:name),trim(:email),:team WHERE trim(:name)<>'' AND trim(:email)<>''", {name:$name,email:$email,team:$team})
+edit = Mutation("UPDATE contacts SET email=trim(:email) WHERE id=:id AND trim(:email)<>''", {id:$id,email:$email})
+people = Query("SELECT id,name AS title,email AS subtitle,team AS badge FROM contacts WHERE (:team='All' OR team=:team) AND instr(lower(name || ' ' || email),lower(:q))>0 ORDER BY name", {team:$group,q:$find}, {rows:[]})
+form = Card([Input("Name",$name), Input("Email",$email,"email"), Select("Team",$team,["Studio","Field"]), Button("Add contact",Action([@Run(add),@Run(people),@Reset($name),@Reset($email)])), Button("Change selected email",Action([@Run(edit),@Run(people)]),"secondary")],"Contact details")
+directory = Card([Input("Search",$find,"search"),Select("Group",$group,["All","Studio","Field"]),Records(people.rows,$id)],"Directory")

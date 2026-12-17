@@ -1,0 +1,45 @@
+root = App([front, controls, navigation, content])
+$cover = 1
+$edition = 0
+$mode = "roll"
+$title = "镰仓，慢一站"
+$paper = "海盐白"
+$privacy = "隐藏花费"
+$place = ""
+$day = ""
+$category = "交通"
+$expense = ""
+$photo = ""
+$editing = 0
+roll = Query("SELECT id, place AS title, substr(visited,6) || '  ·  ' || category AS subtitle, printf('¥%.2f',cents/100.0) AS value, photo AS image, printf('%02d',row_number() OVER (ORDER BY visited,id)) AS badge FROM stops ORDER BY visited,id", {}, {rows:[]})
+focus = Query("SELECT id,place,visited,category,printf('%.2f',cents/100.0) AS amount,photo FROM stops ORDER BY (id=:id) DESC, id DESC LIMIT 1", {id:$cover}, {rows:[]})
+summary = Query("SELECT count(*) AS n, printf('¥%.2f',sum(cents)/100.0) AS total, min(visited) AS start, max(visited) AS end, count(DISTINCT visited) AS days, printf('共 %d 站',count(*)) AS badge FROM stops", {}, {rows:[]})
+layout = Query("SELECT json_group_array(json_object('photo',photo,'place',place,'date',visited)) AS frames, (SELECT count(*) FROM stops) AS n, (SELECT min(visited) FROM stops) AS start, (SELECT max(visited) FROM stops) AS end, (SELECT sum(cents) FROM stops) AS cents FROM (SELECT * FROM (SELECT id,photo,place,visited FROM stops ORDER BY (id=:id) DESC,id DESC LIMIT 3) ORDER BY (id=:id) DESC,visited,id)", {id:$cover}, {rows:[]})
+hero = @Count(focus.rows) > 0 ? Cover(focus.rows[0].photo, $title, "旅行冲印社  /  沿途手记", summary.rows[0].start + "  —  " + summary.rows[0].end + "     ·     " + summary.rows[0].total, summary.rows[0].badge) : Card([Text("旅行冲印社", "title"), Text("从第一张照片开始，记录沿途的风景和花费。", "muted")])
+front = $mode == "prints" && @Count(proof.rows) > 0 ? finished : hero
+controls = $mode == "roll" && @Count(roll.rows) > 0 ? Stack([Input("海报标题", $title), Select("相纸", $paper, ["海盐白","深海蓝","夕照橙"]), Select("分享设置", $privacy, ["隐藏花费","印上花费"]), printButton], "row") : null
+printButton = Button("生成旅行海报", Action([@Run(layout), @Run(compose), @Run(archive), @Set($edition, archive.data.lastInsertRowid), @Run(editions), @Run(proof), @Set($mode,"prints")]))
+compose = Mutation("Scripts/poster.py", {title:$title, paper:$paper, frames:layout.rows[0].frames, stops:layout.rows[0].n, start:layout.rows[0].start, end:layout.rows[0].end, cents:$privacy == "印上花费" ? layout.rows[0].cents : null})
+archive = Mutation("INSERT INTO prints(title,paper,path,frames,stops,cents,bytes) VALUES(:title,:paper,:path,:frames,:stops,:cents,:bytes)", {title:compose.data.title, paper:compose.data.paper, path:compose.data.path, frames:compose.data.frames, stops:compose.data.stops, cents:compose.data.cents, bytes:compose.data.bytes})
+navigation = Stack([albumTab, addTab, costsTab, printsTab],"row")
+albumTab = Button("旅行胶卷", Action([@Set($mode,"roll")]), $mode == "roll" ? "secondary" : "ghost")
+addTab = Button("新增一站", Action([@Reset($editing), @Reset($place), @Reset($day), @Reset($category), @Reset($expense), @Reset($photo), @Set($mode,"form")]), $mode == "form" ? "secondary" : "ghost")
+costsTab = Button("旅程账单", Action([@Set($mode,"costs")]), $mode == "costs" ? "secondary" : "ghost")
+printsTab = Button("冲印记录", Action([@Set($mode,"prints")]), $mode == "prints" ? "secondary" : "ghost")
+content = $mode == "roll" ? album : $mode == "form" ? editor : $mode == "costs" ? costs : prints
+album = Stack([Records(roll.rows, $cover, "还没有照片，点「新增一站」上传。", "tiles"), tips])
+tips = @Count(focus.rows) > 0 ? Stack([Text("点照片换封面。海报会搭配最近添加的另外两张照片。","muted"), edit], "row") : null
+edit = Button("编辑这一站",Action([@Set($editing,focus.rows[0].id), @Set($place,focus.rows[0].place), @Set($day,focus.rows[0].visited), @Set($category,focus.rows[0].category), @Set($expense,focus.rows[0].amount), @Set($photo,focus.rows[0].photo), @Set($mode,"form")]),"secondary")
+editor = Card([Grid([Input("地点", $place,"text","写下这站的名字"), Input("旅行日期", $day,"date"), Upload("旅行照片",$photo, "photo")],3), Grid([Select("类别",$category,["交通","门票","餐饮","住宿","购物","其他"]), Input("花费（元）",$expense,"number","0.00")],2), actions], $editing == 0 ? "新增一站" : "编辑行程", "每站一张 JPG、PNG 或 WebP 照片。日期留空用今天，金额留空记为零。")
+actions = Stack([saveStop, erase], "row")
+saveStop = $photo != "" && $place != "" ? Button("保存行程",Action([@Run(upsert), @Set($cover,upsert.data.rows[0].id), @Run(roll), @Run(focus), @Run(summary), @Run(splitCosts), @Run(daily), @Reset($editing), @Set($mode,"roll")])) : Text("请先填写地点并添加照片。","muted")
+upsert = Mutation("INSERT INTO stops(id,place,visited,category,cents,photo) VALUES(nullif(:id,0),trim(:place),coalesce(nullif(:day,''),date('now','localtime')),:category,round(coalesce(nullif(:amount,''),0)*100),:photo) ON CONFLICT(id) DO UPDATE SET place=excluded.place,visited=excluded.visited,category=excluded.category,cents=excluded.cents,photo=excluded.photo RETURNING id", {id:$editing,place:$place,day:$day,category:$category,amount:$expense,photo:$photo})
+erase = $editing > 0 ? Button("移除这一站",Action([@Run(remove), @Reset($cover), @Run(roll), @Run(focus), @Run(summary), @Run(splitCosts), @Run(daily), @Reset($editing), @Set($mode,"roll")]),"danger") : null
+remove = Mutation("DELETE FROM stops WHERE id=:id",{id:$editing})
+splitCosts = Query("SELECT category AS label,sum(cents)/100.0 AS value FROM stops GROUP BY category ORDER BY value DESC", {}, {rows:[]})
+daily = Query("SELECT visited AS label,sum(cents)/100.0 AS value FROM stops GROUP BY visited ORDER BY visited", {}, {rows:[]})
+costs = Stack([Grid([Metric("总花费",summary.rows[0].total,"人民币","accent"),Metric("到访地点",summary.rows[0].n,"站"),Metric("拍摄天数",summary.rows[0].days,"天","warm")],3), Grid([Chart("donut",splitCosts.rows,"花费去向"), Chart("bar",daily.rows,"每日花费")],2)])
+editions = Query("SELECT id,title,path AS image,paper AS badge,substr(created,1,16) || '  ·  ' || stops || ' 站' AS subtitle,printf('%.0f KB',bytes/1024.0) AS value FROM prints ORDER BY id DESC LIMIT 60", {}, {rows:[]})
+proof = Query("SELECT title,paper,path,printf('%.0f KB',bytes/1024.0) AS size, CASE WHEN cents IS NULL THEN '已隐藏花费' ELSE printf('旅程合计  ¥%.2f',cents/100.0) END AS privacy, json_array_length(frames) AS photos FROM prints ORDER BY (id=:id) DESC,id DESC LIMIT 1",{id:$edition},{rows:[]})
+finished = Grid([Image(proof.rows[0].path,"旅行海报预览"), Card([Text(proof.rows[0].title,"title"),Text(proof.rows[0].paper + "  ·  " + proof.rows[0].photos + " 张照片  ·  " + proof.rows[0].privacy,"muted"), Text("1600 × 2000   /   JPEG   /   " + proof.rows[0].size,"muted"), Download(proof.rows[0].path,"下载海报"), Button("回到胶卷",Action([@Set($mode,"roll")]),"ghost")],"已冲印")],2)
+prints = Card([Records(editions.rows, $edition, "还没有成片。回到胶卷，选封面后生成第一张海报。")],"冲印记录","点选任意版本查看成片，原照片始终保留在附件中。")

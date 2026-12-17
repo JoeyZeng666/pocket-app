@@ -1,0 +1,14 @@
+root = App([summary,form,applications,details], "Job tracker")
+$company = ""
+$id = ""
+$stage = "Applied"
+$resume = ""
+jobs = Query("SELECT id,company AS title,stage AS badge,resume AS image FROM jobs ORDER BY company", {}, {rows:[]})
+stats = Query("SELECT count(*) AS interviews FROM jobs WHERE stage='Interview'", {}, {rows:[]})
+add = Mutation("INSERT INTO jobs(company) SELECT trim(:company) WHERE trim(:company)<>''", {company:$company})
+move = Mutation("UPDATE jobs SET stage=:stage WHERE id=:id", {id:$id,stage:$stage})
+attach = Mutation("UPDATE jobs SET resume=:file WHERE id=:id AND :file<>''", {id:$id,file:$resume})
+summary = Metric("Interviews",stats.rows[0].interviews)
+form = Card([Input("Company",$company),Button("Add application",Action([@Run(add),@Run(jobs),@Reset($company)]))],"New application")
+applications = Records(jobs.rows,$id)
+details = Card([Select("Stage",$stage,["Applied","Interview","Offer"]), Button("Move stage",Action([@Run(move),@Run(jobs),@Run(stats)])),Upload("Resume",$resume),Button("Attach resume",Action([@Run(attach),@Run(jobs),@Reset($resume)]))],"Selected application")

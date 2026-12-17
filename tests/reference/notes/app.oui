@@ -1,0 +1,12 @@
+root = App([editor,collection], "Notebook")
+$title = ""
+$body = ""
+$category = "Design"
+$id = ""
+$q = ""
+$filter = "All"
+add = Mutation("INSERT INTO notes(title,body,category) SELECT trim(:title),:body,:category WHERE trim(:title)<>''", {title:$title,body:$body,category:$category})
+edit = Mutation("UPDATE notes SET body=:body WHERE id=:id", {body:$body,id:$id})
+notes = Query("SELECT id,title,body AS subtitle,category AS badge FROM notes WHERE (:filter='All' OR category=:filter) AND instr(lower(title || ' ' || body),lower(:q))>0 ORDER BY title", {q:$q,filter:$filter}, {rows:[]})
+editor = Card([Input("Title",$title),Input("Body",$body), Select("Category",$category,["Design","Travel"]),Button("Create note",Action([@Run(add),@Run(notes),@Reset($title),@Reset($body)])),Button("Replace selected body",Action([@Run(edit),@Run(notes)]),"secondary")],"Compose")
+collection = Card([Input("Search",$q,"search"),Select("Show",$filter,["All","Design","Travel"]),Records(notes.rows,$id)],"Notes")

@@ -1,0 +1,26 @@
+root = App([heading, formCard, metricCard, chartCard, listCard], "Receipt tracker")
+heading = Text("Receipt tracker", "title")
+$title = ""
+$amount = ""
+$category = "Food"
+$month = ""
+$receipt = ""
+$selectedId = 0
+formCard = Card([formGrid, addButton], "Add expense")
+formGrid = Grid([titleInput, amountInput, categoryInput, monthInput, receiptUpload], 2)
+titleInput = Input("Title", $title, "text", "Coffee, taxi, groceries")
+amountInput = Input("Amount", $amount, "number", "0.00")
+categoryInput = Select("Category", $category, ["Food", "Travel"])
+monthInput = Input("Month", $month, "month")
+receiptUpload = Upload("Receipt", $receipt)
+addButton = Button("Add expense", Action([@Run(addExpense), @Run(expensesData), @Run(totalData), @Run(categoryData), @Reset($title), @Reset($amount), @Reset($receipt)]), "primary")
+metricCard = Card([totalMetric], "Summary")
+totalMetric = Metric("Total spent", totalData.rows[0].total, "Expenses for the selected month", "accent")
+chartCard = Card([categoryChart], "Spending by category")
+categoryChart = Chart("donut", categoryData.rows, "Category split")
+listCard = Card([expenseList], "Expenses")
+expenseList = Records(expensesData.rows, $selectedId, "No expenses recorded for this month yet.")
+addExpense = Mutation("INSERT INTO expenses(title, amount_cents, category, spent_month, receipt_path) VALUES (:title, CAST(ROUND(CAST(:amount AS REAL)*100) AS INTEGER), :category, CASE WHEN :month = '' THEN strftime('%Y-%m','now','localtime') ELSE :month END, NULLIF(:receipt,''))", {title:$title, amount:$amount, category:$category, month:$month, receipt:$receipt})
+expensesData = Query("SELECT id, title AS title, category AS subtitle, printf('$%.2f', amount_cents/100.0) AS value, receipt_path AS image FROM expenses WHERE spent_month = CASE WHEN :month = '' THEN strftime('%Y-%m','now','localtime') ELSE :month END ORDER BY id DESC", {month:$month}, {rows:[]})
+totalData = Query("SELECT printf('$%.2f', COALESCE(SUM(amount_cents),0)/100.0) AS total FROM expenses WHERE spent_month = CASE WHEN :month = '' THEN strftime('%Y-%m','now','localtime') ELSE :month END", {month:$month}, {rows:[]})
+categoryData = Query("SELECT category AS label, SUM(amount_cents)/100.0 AS value FROM expenses WHERE spent_month = CASE WHEN :month = '' THEN strftime('%Y-%m','now','localtime') ELSE :month END GROUP BY category ORDER BY value DESC", {month:$month}, {rows:[]})

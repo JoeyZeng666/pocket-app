@@ -1,0 +1,57 @@
+.pane.scripts {
+  gap: 12px;
+}
+.scripts .script-picker {
+  min-width: 0;
+  color: var(--green);
+}
+.script-picker select {
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 24px 7px 10px;
+  background: var(--paper);
+  font-weight: 600;
+  color: var(--fg);
+  text-overflow: ellipsis;
+}
+.script-meta {
+  font-size: 12px;
+}
+.script-meta .row {
+  gap: 12px;
+}
+.script-meta b {
+  color: var(--green);
+}
+.studio pre.script-source {
+  flex: 1 0 200px;
+  display: flex;
+  overflow: auto;
+  gap: 20px;
+  padding: 16px 20px;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+.script-source span {
+  color: var(--muted);
+  user-select: none;
+  opacity: 0.72;
+  text-align: right;
+}
+.script-source code {
+  font: inherit;
+}
+.script-bindings {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.script-bindings code:first-child {
+  color: var(--green);
+  padding: 4px 7px;
+  background: var(--tint);
+  border-radius: 6px;
+}

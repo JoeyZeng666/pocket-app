@@ -1,0 +1,26 @@
+root = App([Text("库存台账","title"),summary,Grid([items,manage],2),addPanel],"仓库管理")
+$selection = 2
+$search = ""
+$quantity = "1"
+$reason = ""
+$name = ""
+$opening = "0"
+$minimum = "5"
+$photo = ""
+status = Query("SELECT count(*) AS kinds,coalesce(sum(qty),0) AS units,count(*) FILTER (WHERE qty<=minimum) AS low FROM stock",{},{rows:[]})
+summary = Grid([Metric("现有库存",status.rows[0].units,"件","accent"), Metric("商品种类",status.rows[0].kinds), Metric("需要补货",status.rows[0].low,"达到或低于预警线","warm")],3)
+products = Query("SELECT id,name AS title,'预警线 ' || minimum AS subtitle,qty AS value,image,CASE WHEN qty<=minimum THEN '补货' ELSE '正常' END AS badge FROM stock WHERE instr(lower(name),lower(:search))>0 ORDER BY (qty<=minimum) DESC,name",{search:$search},{rows:[]})
+current = Query("SELECT id,name,qty,minimum FROM stock WHERE id=:id AND instr(lower(name),lower(:search))>0",{id:$selection,search:$search},{rows:[]})
+log = Query("SELECT id,coalesce(nullif(note,''),CASE WHEN delta>0 THEN '采购入库' ELSE '领用出库' END) AS title,substr(created,1,16) AS subtitle,printf('%+d',delta) AS value,'结余 ' || balance AS badge FROM movements WHERE product=:id ORDER BY id DESC LIMIT 15",{id:$selection},{rows:[]})
+items = Card([Input("搜索商品",$search,"search","输入商品名称"),Records(products.rows,$selection,"无匹配商品")],"在库商品")
+manage = @Count(current.rows)>0 ? Card([Input("变动数量",$quantity,"number"), Input("原因",$reason,"text","采购单号或领用人"), movementButtons, Text("最近出入库","heading"), Records(log.rows,$movement,"暂无出入库记录。"),detail],current.rows[0].name,"可用库存  ·  " + current.rows[0].qty) : Card([Text("选择商品后即可办理出入库。","muted")],"库存变动")
+$movement = 0
+record = Query("SELECT created FROM movements WHERE id=:move AND product=:id",{move:$movement,id:$selection},{rows:[]})
+detail = @Count(record.rows)>0 ? Text(record.rows[0].created,"muted") : null
+movementButtons = $quantity > 0 ? Stack([receive,ship],"row") : Text("数量必须是正整数。","danger")
+receive = Button("入库",Action([@Set($direction,1),@Run(adjust),@Run(current),@Run(products),@Run(status),@Run(log),@Reset($reason),@Reset($movement),@Run(record),@Reset($quantity)]))
+ship = $quantity <= current.rows[0].qty ? Button("出库",Action([@Set($direction,-1),@Run(adjust),@Run(current),@Run(products),@Run(status),@Run(log),@Reset($reason),@Reset($movement),@Run(record),@Reset($quantity)]),"secondary") : Text("库存不足，无法出库。","danger")
+$direction = 1
+adjust = Mutation("INSERT INTO movements(product,delta,balance,note) SELECT id, :direction*abs(:qty), qty+:direction*abs(:qty),trim(:reason) FROM stock WHERE id=:id",{id:$selection,qty:$quantity,direction:$direction,reason:$reason})
+addPanel = Card([Grid([Input("商品名称",$name),Upload("商品照片",$photo, "photo"),Input("初始库存",$opening,"number"),Input("补货预警线",$minimum,"number")],2),Button("添加商品",Action([@Run(add),@Set($selection,add.data.lastInsertRowid),@Reset($search),@Run(products),@Run(current),@Run(status),@Run(log),@Reset($name),@Reset($photo),@Reset($opening),@Reset($minimum)]))],"登记商品")
+add = Mutation("INSERT INTO products(name,opening,minimum,image) VALUES(trim(:name),:qty,:minimum,nullif(:image,''))",{name:$name,qty:$opening,minimum:$minimum,image:$photo})

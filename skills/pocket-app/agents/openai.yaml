@@ -1,0 +1,4 @@
+interface:
+  display_name: "PocketApp"
+  short_description: "Create local SQLite apps with OpenUI Lang"
+  default_prompt: "Use $pocket-app to build a portable local app and verify it in a browser."

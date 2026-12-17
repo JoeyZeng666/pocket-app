@@ -1,0 +1,198 @@
+.pa-app .pa-cover {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: clamp(255px, 36cqi, 395px);
+  gap: 12px;
+  color: white;
+  background: #143e42;
+  padding: clamp(24px, 4.5cqi, 56px);
+  border-radius: 22px;
+  text-shadow: 0 2px 12px #00191c40;
+}
+.pa-cover img,
+.pa-cover::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1;
+}
+.pa-cover img {
+  z-index: -2;
+}
+.pa-cover::before {
+  background:
+    linear-gradient(90deg, #041f2bb0, transparent 78%), linear-gradient(0deg, #0019238c, transparent 70%);
+}
+.pa-app .pa-cover > span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  letter-spacing: 0.19em;
+  font-size: clamp(10px, 1.35cqi, 13px);
+  font-weight: 650;
+  text-transform: uppercase;
+}
+.pa-cover > span::before {
+  content: '';
+  width: 28px;
+  height: 2px;
+  background: #ffd77d;
+}
+.pa-app .pa-cover h1 {
+  font-size: clamp(32px, 6cqi, 70px);
+  letter-spacing: -0.04em;
+  line-height: 1.16;
+  text-wrap: balance;
+}
+.pa-app .pa-cover p {
+  font-size: clamp(13px, 1.8cqi, 18px);
+  font-weight: 500;
+  letter-spacing: 0.025em;
+  margin: 0;
+}
+.pa-cover b {
+  position: absolute;
+  right: 24px;
+  top: 22px;
+  max-width: 80%;
+  font:
+    600 12px/1.3 'Segoe UI',
+    sans-serif;
+  letter-spacing: 0.07em;
+  padding: 7px 13px;
+  border: 1px solid #ffffff70;
+  border-radius: 40px;
+  background: #11272869;
+  backdrop-filter: blur(10px);
+}
+.pa-app .pa-download {
+  text-decoration: none;
+}
+.pa-app .pa-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(10px, 1.5cqi, 18px);
+  list-style: none;
+}
+.pa-app .pa-tiles li {
+  border-radius: 16px;
+  background: var(--pa-paper);
+  color: var(--pa-ink);
+  overflow: hidden;
+  border: 1px solid var(--pa-border);
+  position: relative;
+}
+.pa-app .pa-tiles li:is(.active, :focus-within) {
+  outline: 2px solid var(--pa-accent);
+  outline-offset: 2px;
+}
+.pa-app .pa-tiles li:hover {
+  border-color: var(--pa-accent);
+}
+.pa-app .pa-tiles button {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr auto;
+  width: 100%;
+  padding: 0 0 13px;
+  gap: 12px 6px;
+  text-align: left;
+  font-size: 14px;
+}
+.pa-tiles button > :is(img, .lucide-image-off) {
+  grid-column: 1/-1;
+  width: 100%;
+  height: clamp(114px, 15cqi, 184px);
+  object-fit: cover;
+  background: var(--pa-soft);
+}
+.pa-app .pa-tiles button > span:not(.pa-badge) {
+  display: grid;
+  gap: 4px;
+  padding-left: 14px;
+}
+.pa-tiles button > strong {
+  padding-right: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--pa-accent);
+}
+.pa-app .pa-tiles .pa-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: #10191996;
+  color: white;
+  max-width: 72%;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  backdrop-filter: blur(6px);
+}
+.pa-app .pa-tiles .lucide-check {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 4px;
+  background: #fff;
+  color: #106851;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  stroke-width: 3;
+}
+@container (max-width: 630px) {
+  .pa-app .pa-tiles button > strong {
+    grid-column: 1/-1;
+    padding: 0 14px;
+  }
+  .pa-app .pa-tiles button > span:not(.pa-badge) {
+    grid-column: 1/-1;
+    padding-inline: 12px;
+  }
+  .pa-app .pa-cover {
+    padding-top: 68px;
+  }
+}
+@container (max-width: 490px) {
+  .pa-app .pa-tiles {
+    display: flex;
+    overflow-x: auto;
+    padding: 5px;
+    scroll-snap-type: x proximity;
+  }
+  .pa-app .pa-tiles li {
+    flex: 0 0 62%;
+    scroll-snap-align: center;
+  }
+  .pa-app .pa-tiles button > span:not(.pa-badge) {
+    grid-column: 1;
+  }
+  .pa-app .pa-tiles button > strong {
+    grid-column: 2;
+    padding: 0 10px 0 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pa-cover img {
+    animation: pa-reveal 0.35s ease-out;
+  }
+  .pa-tiles img {
+    transition: filter 0.22s;
+  }
+  .pa-tiles li:hover img {
+    filter: brightness(1.09);
+  }
+}
+@keyframes pa-reveal {
+  from {
+    opacity: 0.64;
+    transform: scale(1.025);
+  }
+}

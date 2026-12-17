@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS budgets(id INTEGER PRIMARY KEY, month TEXT NOT NULL UNIQUE CHECK(month GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]'), budget_cents INTEGER NOT NULL CHECK(budget_cents>0));

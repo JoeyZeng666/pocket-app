@@ -1,0 +1,15 @@
+root = App([summary,form,books,details], "Reading log")
+$title = ""
+$pages = ""
+$id = ""
+$page = ""
+$stars = "5"
+shelf = Query("SELECT id,title,current_page || ' / ' || pages AS subtitle,stars || ' stars' AS badge FROM books ORDER BY title", {}, {rows:[]})
+stats = Query("SELECT count(*) AS finished FROM books WHERE current_page=pages", {}, {rows:[]})
+add = Mutation("INSERT INTO books(title,pages) SELECT trim(:title),:pages WHERE trim(:title)<>''", {title:$title,pages:$pages})
+mark = Mutation("UPDATE books SET current_page=:page WHERE id=:id", {page:$page,id:$id})
+rate = Mutation("UPDATE books SET stars=:stars WHERE id=:id", {stars:$stars,id:$id})
+summary = Metric("Finished books",stats.rows[0].finished)
+form = Card([Input("Title",$title),Input("Pages",$pages,"number"),Button("Add book",Action([@Run(add),@Run(shelf),@Reset($title),@Reset($pages)]))],"New book")
+books = Records(shelf.rows,$id)
+details = Card([Input("Current page",$page,"number"),Button("Save progress",Action([@Run(mark),@Run(shelf),@Run(stats)])),Select("Stars",$stars,["1","2","3","4","5"]),Button("Rate",Action([@Run(rate),@Run(shelf)]))],"Selected book")

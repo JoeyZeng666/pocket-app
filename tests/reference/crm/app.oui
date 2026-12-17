@@ -1,0 +1,13 @@
+root = App([accounts,entry,history], "Customer relations")
+$name = ""
+$id = ""
+$activity = ""
+$channel = "Call"
+$filter = "All"
+customers = Query("SELECT id,name AS title FROM customers ORDER BY name", {}, {rows:[]})
+events = Query("SELECT c.name AS customer,f.activity,f.channel FROM followups f JOIN customers c ON c.id=f.customer WHERE :filter='All' OR f.channel=:filter ORDER BY f.id DESC", {filter:$filter}, {rows:[]})
+add = Mutation("INSERT INTO customers(name) SELECT trim(:name) WHERE trim(:name)<>''", {name:$name})
+log = Mutation("INSERT INTO followups(customer,activity,channel) SELECT id,trim(:activity),:channel FROM customers WHERE id=:id AND trim(:activity)<>''", {id:$id,activity:$activity,channel:$channel})
+accounts = Card([Input("Customer",$name),Button("Create customer",Action([@Run(add),@Run(customers),@Reset($name)])),Records(customers.rows,$id)],"Customers")
+entry = Card([Input("Activity",$activity),Select("Channel",$channel,["Call","Email"]),Button("Log follow-up",Action([@Run(log),@Run(events),@Reset($activity)]))],"Selected customer")
+history = Card([Select("Show",$filter,["All","Call","Email"]),Table(events.rows,["customer","activity","channel"])],"Follow-ups")

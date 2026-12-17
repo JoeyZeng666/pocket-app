@@ -1,0 +1,26 @@
+root = App([Text("随手笔记","title"), Grid([library,editor],2)],"灵感手记")
+$note = 0
+$editing = 0
+$search = ""
+$title = ""
+$body = ""
+$file = ""
+list = Query("SELECT id,title,substr(body,1,65) AS subtitle,attachment AS image,CASE pinned WHEN 1 THEN '置顶' END AS badge FROM notes WHERE instr(lower(title||' '||body),lower(:search))>0 ORDER BY pinned DESC, updated DESC,id DESC",{search:$search},{rows:[]})
+detail = Query("SELECT id,title,body,coalesce(attachment,'') AS file,pinned,updated FROM notes WHERE id=:id AND instr(lower(title||' '||body),lower(:search))>0",{id:$note,search:$search},{rows:[]})
+library = Card([Input("搜索笔记",$search,"search","搜索标题或正文"),Records(list.rows,$note,"没有匹配的笔记。"),selection],"笔记本")
+selection = @Count(detail.rows) > 0 && $editing == 0 ? Stack([Text(detail.rows[0].title,"heading"),Text(detail.rows[0].body),Text(detail.rows[0].updated,"muted"),attachment,toolbar,exportPanel]) : null
+attachment = detail.rows[0].file != "" ? Download(detail.rows[0].file,"下载附件") : null
+toolbar = Stack([edit,pin,erase],"row")
+edit = Button("编辑笔记",Action([@Set($editing,$note),@Set($title,detail.rows[0].title),@Set($body,detail.rows[0].body),@Set($file,detail.rows[0].file)]),"secondary")
+toggle = Mutation("UPDATE notes SET pinned=1-pinned WHERE id=:id",{id:$note})
+pin = Button(detail.rows[0].pinned == 1 ? "取消置顶" : "置顶笔记",Action([@Run(toggle),@Run(list),@Run(detail)]),"ghost")
+remove = Mutation("DELETE FROM notes WHERE id=:id",{id:$note})
+erase = Button("删除笔记",Action([@Run(remove),@Reset($note),@Run(list),@Run(detail)]),"danger")
+writeFile = Mutation("Scripts/export.mjs",{id:detail.rows[0].id,title:detail.rows[0].title,body:detail.rows[0].body})
+exportPanel = Stack([Button("导出为文本",Action([@Run(writeFile)]),"secondary"),exported],"row")
+exported = writeFile.status == "success" && writeFile.data.id == $note && writeFile.data.title == detail.rows[0].title && writeFile.data.body == detail.rows[0].body ? Download(writeFile.data.path,"下载 TXT") : null
+editor = Card([Input("标题",$title,"text","给笔记一个标题"),Input("正文",$body,"textarea","写下你的想法…"), Upload("附件",$file),buttons],$editing == 0 ? "新建笔记" : "编辑笔记")
+buttons = Stack([save,cancel],"row")
+save = Button("保存笔记",Action([@Run(store),@Reset($search),@Set($note,store.data.rows[0].id),@Run(list),@Run(detail),@Reset($editing),@Reset($title),@Reset($body),@Reset($file)]))
+cancel = $editing > 0 ? Button("取消",Action([@Reset($editing),@Reset($title),@Reset($body),@Reset($file)]),"ghost") : null
+store = Mutation("INSERT INTO notes(id,title,body,attachment) VALUES(nullif(:id,0),trim(:title),:body,nullif(:file,'')) ON CONFLICT(id) DO UPDATE SET title=excluded.title,body=excluded.body,attachment=excluded.attachment,updated=datetime('now','localtime') RETURNING id",{id:$editing,title:$title,body:$body,file:$file})

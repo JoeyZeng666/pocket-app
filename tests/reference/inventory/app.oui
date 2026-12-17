@@ -1,0 +1,10 @@
+root = App([inventory,adjust,alerts], "Inventory")
+$id = ""
+$qty = ""
+items = Query("SELECT id,item AS title,units || ' on hand' AS value FROM stock ORDER BY item", {}, {rows:[]})
+low = Query("SELECT item,units,minimum FROM stock WHERE units<=minimum ORDER BY item", {}, {rows:[]})
+receive = Mutation("UPDATE stock SET units=units+:qty WHERE id=:id AND CAST(:qty AS INTEGER)>0", {id:$id,qty:$qty})
+ship = Mutation("UPDATE stock SET units=units-:qty WHERE id=:id AND CAST(:qty AS INTEGER)>0 AND units>=:qty", {id:$id,qty:$qty})
+inventory = Records(items.rows,$id)
+adjust = Card([Input("Quantity",$qty,"number"), Stack([Button("Receive",Action([@Run(receive),@Run(items),@Run(low),@Reset($qty)])), Button("Ship",Action([@Run(ship),@Run(items),@Run(low),@Reset($qty)]),"secondary")],"row")],"Adjust selected stock","Shipments above available stock are ignored.")
+alerts = Card([Table(low.rows,["item","units","minimum"],"All items above minimum")],"Low stock")

@@ -1,0 +1,10 @@
+root = App([form,history,entry], "Habit tracker")
+$name = ""
+$id = ""
+$day = ""
+add = Mutation("INSERT INTO habits(name) SELECT trim(:name) WHERE trim(:name)<>''", {name:$name})
+visit = Mutation("INSERT OR IGNORE INTO visits(habit,day) SELECT id,:day FROM habits WHERE id=:id AND date(:day) IS NOT NULL", {id:$id,day:$day})
+habits = Query("WITH ranked AS (SELECT habit,day,julianday(max(day) OVER (PARTITION BY habit))-julianday(day)+1 AS span,row_number() OVER (PARTITION BY habit ORDER BY day DESC) AS position FROM visits) SELECT h.id,h.name AS title,count(r.day) || ' visits' AS subtitle,count(CASE WHEN span=position THEN 1 END) || ' day streak' AS badge FROM habits h LEFT JOIN ranked r ON h.id=r.habit GROUP BY h.id ORDER BY h.name", {}, {rows:[]})
+form = Card([Input("Habit",$name),Button("Create habit",Action([@Run(add),@Run(habits),@Reset($name)]))],"New habit")
+history = Card([Records(habits.rows,$id)],"Habits","Streaks end on the most recent check-in.")
+entry = Card([Input("Day",$day,"date"),Button("Check in",Action([@Run(visit),@Run(habits),@Reset($day)]))],"Selected habit","One check-in per day")

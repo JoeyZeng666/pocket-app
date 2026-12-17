@@ -1,0 +1,17 @@
+root = App([heading, editorCard, listCard], "Podcast queue")
+heading = Text("Podcast queue", "title")
+$episode = ""
+$minutes = ""
+$selected = 0
+editorCard = Card([episodeField, minutesField, enqueueBtn, retitleBtn, dropBtn], "Episode editor")
+episodeField = Input("Episode", $episode, "text", "Episode name")
+minutesField = Input("Minutes", $minutes, "number", "Length in minutes")
+enqueueBtn = Button("Enqueue", Action([@Run(add), @Run(itemsData), @Reset($episode), @Reset($minutes)]), "primary")
+retitleBtn = $selected > 0 ? Button("Retitle", Action([@Run(retitle), @Run(itemsData)]), "primary") : null
+dropBtn = $selected > 0 ? Button("Drop", Action([@Run(del), @Run(itemsData), @Reset($selected)]), "danger") : null
+listCard = Card([itemsList], "Queue")
+itemsList = Records(itemsData.rows, $selected, "The queue is empty")
+itemsData = Query("SELECT id, title AS title, minutes AS value FROM episodes ORDER BY id DESC", {}, {rows:[]})
+add = Mutation("INSERT INTO episodes(title, minutes) VALUES (trim(:episode), CAST(:minutes AS REAL))", {episode:$episode, minutes:$minutes})
+retitle = Mutation("UPDATE episodes SET title=trim(:episode), minutes=CAST(:minutes AS REAL) WHERE id=:id", {id:$selected, episode:$episode, minutes:$minutes})
+del = Mutation("DELETE FROM episodes WHERE id=:id", {id:$selected})

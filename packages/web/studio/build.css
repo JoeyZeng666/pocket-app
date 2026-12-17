@@ -1,0 +1,163 @@
+/* The light covers the viewport. Only the preview catches pointer input.
+   Keep chat, inspectable tool results and both stop controls usable. */
+.studio[data-building]::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 2px #26bd9750,
+    inset 0 0 26px #35c69a28;
+  background:
+    radial-gradient(ellipse 70% 8% at 18% 0, #52dfae30, transparent),
+    radial-gradient(ellipse 65% 12% at 85% 100%, #61c3d02b, transparent);
+  animation: studio-glow 3.2s ease-in-out infinite alternate;
+}
+@keyframes studio-glow {
+  from {
+    opacity: 0.48;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.studio .launch[aria-disabled] {
+  opacity: 0.48;
+  pointer-events: none;
+}
+.preview {
+  position: relative;
+  isolation: isolate;
+}
+.preview[aria-busy='true'] iframe {
+  pointer-events: none;
+}
+.build-light {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: progress;
+  background: linear-gradient(135deg, #5ae2b411, transparent 42%, #54c6d211);
+  box-shadow:
+    inset 0 0 42px #20b99524,
+    inset 0 0 0 1px #20b9956e;
+}
+.build-light::before,
+.build-light::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.build-light::before {
+  background: radial-gradient(circle, #07765848 0.9px, transparent 1px) 0 0 / 15px 15px;
+  mask-image: linear-gradient(to bottom, #0005, transparent 14%, transparent 72%, #0009);
+}
+.build-light::after {
+  inset: 0 0 auto;
+  height: 42%;
+  background:
+    linear-gradient(90deg, transparent 1%, #32bc9866 24%, #4edcb9aa 54%, #76cdd57a 76%, transparent) center
+      76%/100% 1px no-repeat,
+    linear-gradient(transparent, #2dc79b0a 38%, #52d9b529 75%, #bff5dd1e 76%, transparent 94%);
+  animation: studio-sweep 4.6s linear infinite;
+}
+@keyframes studio-sweep {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(240%);
+  }
+}
+/* Animate new DOM nodes as the upstream renderer resolves forward references. */
+@media (prefers-reduced-motion: no-preference) {
+  [inert] .pa-app :is(.pa-card, .pa-metric, .pa-action, .pa-field) {
+    animation: app-arrive 0.28s ease-out both;
+  }
+  @keyframes app-arrive {
+    from {
+      opacity: 0.28;
+      transform: translateY(5px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+.studio .activity {
+  min-height: 40px;
+  flex-shrink: 0;
+  padding: 5px 16px;
+  border-bottom: 1px solid var(--border);
+  justify-content: flex-start;
+  gap: 9px;
+}
+.activity .view-only {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.activity button {
+  padding: 3px 9px;
+}
+@media (prefers-color-scheme: dark) {
+  .build-light::before {
+    background-image: radial-gradient(circle, #69edc276 0.9px, transparent 1px);
+  }
+}
+@media (max-width: 800px) {
+  /* While building, show the live view and the current chat step together. */
+  .studio[data-building] main {
+    flex-direction: column-reverse;
+  }
+  .studio[data-building] aside {
+    position: relative;
+    inset: auto;
+    border-top: 1px solid var(--border);
+    width: 100%;
+    max-width: none;
+    height: 40%;
+    box-shadow: none;
+  }
+  .studio[data-building] .sidebar-head {
+    min-height: 38px;
+  }
+  .studio[data-building] aside :is(.guide, .composer textarea) {
+    display: none;
+  }
+  .studio[data-building] .composer {
+    padding: 3px 8px;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .studio .activity {
+    padding-inline: 10px;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .activity .view-only {
+    font-size: 11px;
+  }
+}
+@media (max-width: 360px) {
+  .activity .view-only svg {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio[data-building]::after,
+  .build-light::after {
+    animation: none;
+  }
+  .build-light::after {
+    display: none;
+  }
+}

@@ -1,0 +1,10 @@
+CREATE TABLE IF NOT EXISTS films(
+  id INTEGER PRIMARY KEY CHECK(id BETWEEN 1 AND 3),
+  title TEXT NOT NULL CHECK(length(trim(title)) BETWEEN 1 AND 32),
+  star TEXT NOT NULL UNIQUE CHECK(length(trim(star)) BETWEEN 1 AND 16),
+  poster TEXT NOT NULL CHECK(poster GLOB 'asset/*')
+);
+CREATE TABLE IF NOT EXISTS ballots(
+  id INTEGER PRIMARY KEY,
+  film_id INTEGER NOT NULL REFERENCES films(id)
+);

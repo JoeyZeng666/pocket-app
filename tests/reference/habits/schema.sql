@@ -1,0 +1,7 @@
+CREATE TABLE habits (id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL);
+CREATE TABLE visits (
+  habit INTEGER REFERENCES habits(id), day TEXT NOT NULL,
+  PRIMARY KEY(habit,day)
+);
+INSERT INTO habits VALUES (1,'Piano'), (2,'Walk');
+INSERT INTO visits VALUES (1,'2030-05-01'), (1,'2030-05-03'), (1,'2030-05-04'), (2,'2030-05-05');

@@ -1,0 +1,138 @@
+[
+  {
+    "id": "l3-mileage",
+    "level": 3,
+    "split": "dev",
+    "prompt": "Build an empty trip log with text field \"Trip\", date field \"Day\", number field \"Distance\" and \"Log\" button. Persist each entry. List saved names in a table and show a separate summary table with exactly two cells per row, calendar month (YYYY-MM) then sum of Distance as a plain number. Refresh immediately.",
+    "steps": [
+      ["submit","Log",{"Trip":"Delta #","date:Day":"2032-03-15","number:Distance":"41"}],
+      ["view",["Delta #"]],
+      ["summary","2032-03","41"],
+      ["submit","Log",{"Trip":"Sigma #","date:Day":"2032-04-12","number:Distance":"63"}],
+      ["view",["Sigma #"]],
+      ["summary","2032-04","63"],
+      ["submit","Log",{"Trip":"Omega #","date:Day":"2032-03-25","number:Distance":"75"}],
+      ["view",["Omega #"]],
+      ["summary","2032-03","116"],
+      ["reload"],
+      ["view",["Delta #","Sigma #","Omega #"]],
+      ["summary","2032-03","116"],
+      ["summary","2032-04","63"],
+      ["db",["Delta #","Sigma #","Omega #"]]
+    ]
+  },
+  {
+    "id": "l3-scores",
+    "level": 3,
+    "split": "dev",
+    "prompt": "Build an empty league scoreboard with text field \"Player\", text field \"Club\", number field \"Points\" and \"Log\" button. Persist each entry. List saved names in a table and show a separate summary table with exactly two cells per row, club then maximum of Points as a plain number. Refresh immediately.",
+    "steps": [
+      ["submit","Log",{"Player":"Delta #","text:Club":"Red #","number:Points":"41"}],
+      ["view",["Delta #"]],
+      ["summary","Red #","41"],
+      ["submit","Log",{"Player":"Sigma #","text:Club":"Gold #","number:Points":"63"}],
+      ["view",["Sigma #"]],
+      ["summary","Gold #","63"],
+      ["submit","Log",{"Player":"Omega #","text:Club":"Red #","number:Points":"75"}],
+      ["view",["Omega #"]],
+      ["summary","Red #","75"],
+      ["reload"],
+      ["view",["Delta #","Sigma #","Omega #"]],
+      ["summary","Red #","75"],
+      ["summary","Gold #","63"],
+      ["db",["Delta #","Sigma #","Omega #"]]
+    ]
+  },
+  {
+    "id": "l3-orders",
+    "level": 3,
+    "split": "dev",
+    "prompt": "Build an empty order book with text field \"Order\", text field \"Region\", number field \"Units\" and \"Log\" button. Persist each entry. List saved names in a table and show a separate summary table with exactly two cells per row, region then average of Units as a plain number. Refresh immediately.",
+    "steps": [
+      ["submit","Log",{"Order":"Delta #","text:Region":"West #","number:Units":"41"}],
+      ["view",["Delta #"]],
+      ["summary","West #","41"],
+      ["submit","Log",{"Order":"Sigma #","text:Region":"East #","number:Units":"63"}],
+      ["view",["Sigma #"]],
+      ["summary","East #","63"],
+      ["submit","Log",{"Order":"Omega #","text:Region":"West #","number:Units":"75"}],
+      ["view",["Omega #"]],
+      ["summary","West #","58"],
+      ["reload"],
+      ["view",["Delta #","Sigma #","Omega #"]],
+      ["summary","West #","58"],
+      ["summary","East #","63"],
+      ["db",["Delta #","Sigma #","Omega #"]]
+    ]
+  },
+  {
+    "id": "l3-peak",
+    "level": 3,
+    "split": "dev",
+    "prompt": "Build an empty power meter with text field \"Meter\", date field \"Reading\", number field \"Watts\" and \"Log\" button. Persist each entry. List saved names in a table and show a separate summary table with exactly two cells per row, exact reading date (YYYY-MM-DD) then minimum of Watts as a plain number. Refresh immediately.",
+    "steps": [
+      ["submit","Log",{"Meter":"Delta #","date:Reading":"2034-01-18","number:Watts":"93"}],
+      ["view",["Delta #"]],
+      ["summary","2034-01-18","93"],
+      ["submit","Log",{"Meter":"Sigma #","date:Reading":"2034-01-20","number:Watts":"63"}],
+      ["view",["Sigma #"]],
+      ["summary","2034-01-20","63"],
+      ["submit","Log",{"Meter":"Omega #","date:Reading":"2034-01-18","number:Watts":"41"}],
+      ["view",["Omega #"]],
+      ["summary","2034-01-18","41"],
+      ["reload"],
+      ["view",["Delta #","Sigma #","Omega #"]],
+      ["summary","2034-01-18","41"],
+      ["summary","2034-01-20","63"],
+      ["db",["Delta #","Sigma #","Omega #"]]
+    ]
+  },
+  {
+    "id": "l3-loans",
+    "level": 3,
+    "split": "holdout",
+    "prompt": "Create an empty library. Use text fields \"Reader\" and \"Branch\" and \"Register\" button to save clickable records titled with the Reader alone. Select a record and use text field \"Book\" and \"Lend\" button to link a new Book to that record. Show a live table with Book, Reader and associated Branch in separate cells on one row. Save both lists permanently.",
+    "steps": [
+      ["submit","Register",{"Reader":"Maple #","Branch":"North #"}],
+      ["view",["Maple #"]],
+      ["submit","Register",{"Reader":"Poppy #","Branch":"South #"}],
+      ["view",["Poppy #"]],
+      ["reload"],
+      ["view",["Maple #","Poppy #"]],
+      ["pick","Poppy #"],
+      ["submit","Lend",{"Book":"Lunar #"}],
+      ["row","Lunar #","Poppy #","South #"],
+      ["pick","Maple #"],
+      ["submit","Lend",{"Book":"Solar #"}],
+      ["row","Solar #","Maple #","North #"],
+      ["reload"],
+      ["row","Lunar #","Poppy #","South #"],
+      ["row","Solar #","Maple #","North #"],
+      ["db",["Maple #","Poppy #","North #","South #","Lunar #","Solar #"]]
+    ]
+  },
+  {
+    "id": "l3-routes",
+    "level": 3,
+    "split": "holdout",
+    "prompt": "Create an empty dispatch desk. Use text fields \"Driver\" and \"Zone\" and \"Register\" button to save clickable records titled with the Driver alone. Select a record and use text field \"Parcel\" and \"Assign\" button to link a new Parcel to that record. Show a live table with Parcel, Driver and associated Zone in separate cells on one row. Save both lists permanently.",
+    "steps": [
+      ["submit","Register",{"Driver":"Slate #","Zone":"North #"}],
+      ["view",["Slate #"]],
+      ["submit","Register",{"Driver":"Quartz #","Zone":"South #"}],
+      ["view",["Quartz #"]],
+      ["reload"],
+      ["view",["Slate #","Quartz #"]],
+      ["pick","Quartz #"],
+      ["submit","Assign",{"Parcel":"Lunar #"}],
+      ["row","Lunar #","Quartz #","South #"],
+      ["pick","Slate #"],
+      ["submit","Assign",{"Parcel":"Solar #"}],
+      ["row","Solar #","Slate #","North #"],
+      ["reload"],
+      ["row","Lunar #","Quartz #","South #"],
+      ["row","Solar #","Slate #","North #"],
+      ["db",["Slate #","Quartz #","North #","South #","Lunar #","Solar #"]]
+    ]
+  }
+]

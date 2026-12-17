@@ -1,0 +1,57 @@
+.script-review {
+  color: var(--fg);
+  background: var(--paper);
+  width: min(620px, 92vw);
+  max-height: 90dvh;
+  font-size: 14px;
+  line-height: 1.55;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 22px;
+  overflow-wrap: anywhere;
+}
+.script-review::backdrop {
+  background: #07191488;
+}
+.script-review h2,
+.script-review > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+.script-review h2 {
+  font-size: 18px;
+}
+.script-review > div {
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+.script-review pre {
+  max-height: 36dvh;
+  overflow: auto;
+  background: var(--soft);
+  font:
+    13px/1.5 Consolas,
+    monospace;
+  white-space: pre-wrap;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.script-review small {
+  color: var(--muted);
+}
+.script-review button {
+  font: inherit;
+  padding: 8px 14px;
+  cursor: pointer;
+  background: var(--soft);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+.script-review button:last-child {
+  background: #145b4b;
+  color: white;
+}

@@ -1,0 +1,290 @@
+.messages {
+  flex: 1;
+  overflow: auto;
+  padding: clamp(22px, 5vh, 72px) 24px 20px;
+  scrollbar-width: thin;
+}
+.intro-icon {
+  margin-bottom: 13px;
+}
+.intro-icon svg {
+  height: 40px;
+  width: 40px;
+}
+.messages p {
+  margin-top: 10px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.tips {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 9px;
+  margin: 22px 0 14px;
+}
+.studio .tips button,
+.studio .chip {
+  border: 1px solid var(--border);
+  font-size: 13px;
+  padding: 8px 12px;
+  color: var(--fg);
+}
+.tips button svg {
+  color: var(--muted);
+  margin-left: 5px;
+}
+.messages .user-msg {
+  margin: 24px 0 16px 18px;
+  padding: 12px 16px;
+  background: var(--tint);
+  color: var(--fg);
+  border-radius: 15px 15px 3px 15px;
+}
+.messages .reply {
+  font-size: 13px;
+  color: var(--fg);
+}
+.messages:has(.turn) {
+  padding: 0 20px 18px;
+}
+.turn + .turn {
+  border-top: 1px solid var(--border);
+  margin-top: 20px;
+}
+.turn .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.studio .run-title,
+.studio .artifact {
+  width: 100%;
+  justify-content: flex-start;
+  font-size: 13px;
+  text-align: left;
+  padding: 4px 0;
+  border-radius: 5px;
+}
+.run-title strong {
+  color: var(--fg);
+  font-weight: 600;
+}
+.run-title span {
+  font-size: 12px;
+}
+.turn:is([data-status='running'], [data-status='done']) .run-title span:not(.elapsed) {
+  color: var(--green);
+}
+.turn[data-status='error'] .run-title span:not(.elapsed),
+.steps .problem {
+  color: var(--error);
+}
+.elapsed {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.turn button[aria-expanded='false'] svg {
+  transform: rotate(-90deg);
+}
+.current-stage {
+  color: var(--green);
+  font-size: 13px;
+  margin-top: 6px;
+}
+.steps {
+  list-style: none;
+  margin: 10px 0;
+  padding: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.steps li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 9px;
+  position: relative;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.steps li:not(:last-child) {
+  padding-bottom: 10px;
+}
+.steps li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 20px;
+  left: 7.5px;
+  bottom: 0;
+  border-left: 1px solid var(--border);
+}
+.steps li > svg.lucide {
+  margin-top: 2px;
+  color: var(--green);
+  stroke-width: 2.2;
+}
+.steps li:is(.problem, .stopped, .retry) > svg.lucide {
+  color: inherit;
+}
+.steps .active {
+  font-weight: 550;
+  color: var(--green);
+}
+.steps .active > svg {
+  animation: rotate 1.2s linear infinite;
+}
+.steps .artifact {
+  padding: 1px 0;
+  color: inherit;
+}
+.steps .artifact span {
+  color: var(--fg);
+}
+.steps .artifact svg.lucide {
+  margin-left: auto;
+  height: 14px;
+  width: 14px;
+}
+.steps small {
+  display: block;
+  font-weight: 400;
+}
+.steps pre,
+.code-tail {
+  padding: 8px 10px;
+  font:
+    12px/18px Consolas,
+    'SFMono-Regular',
+    monospace;
+  font-weight: 400;
+  color: var(--fg);
+  margin-top: 6px;
+  border-radius: 7px;
+  background: var(--soft);
+}
+.steps pre {
+  max-height: 190px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.code-tail {
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+}
+.steps summary {
+  font-size: 12px;
+  margin: 0;
+}
+.tool-call {
+  border: 1px solid var(--border);
+  background: var(--paper);
+  padding: 7px 9px;
+  border-radius: 10px;
+}
+.tool-call[data-origin='agent'] {
+  border-color: color-mix(in srgb, var(--green) 28%, var(--border));
+  background: color-mix(in srgb, var(--paper) 60%, var(--tint));
+}
+.tool-call summary {
+  list-style: none;
+}
+.tool-call summary::-webkit-details-marker {
+  display: none;
+}
+.tool-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  line-height: 17px;
+  color: var(--green);
+}
+.tool-head code {
+  font:
+    600 12px/17px Consolas,
+    monospace;
+  margin-right: auto;
+  color: var(--fg);
+}
+.tool-head > :is(small, span) {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.tool-head > svg.lucide {
+  width: 13px;
+  height: 13px;
+}
+.tool-call:not([open]) .tool-head svg:last-child {
+  transform: rotate(-90deg);
+}
+.tool-status {
+  display: block;
+  line-height: 18px;
+  margin-top: 3px;
+}
+.tool-call b {
+  font-size: 11px;
+  display: block;
+  margin-top: 7px;
+}
+.tool-call pre {
+  margin: 3px 0 0;
+}
+.steps .tool-call + small {
+  padding-left: 6px;
+  margin-top: 3px;
+}
+.usage {
+  display: block;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading,
+  .activity i,
+  .steps .active > svg {
+    animation: none;
+  }
+}
+.composer {
+  border: 1px solid var(--border);
+  box-shadow:
+    0 2px 6px #0b342409,
+    0 0 0 3px var(--soft);
+  border-radius: 16px;
+  margin: 14px 18px 6px;
+  padding: 10px;
+}
+.composer:focus-within {
+  border-color: #78ae9c;
+}
+.composer textarea {
+  border: 0;
+  outline: none !important;
+  resize: none;
+  width: 100%;
+  min-height: 73px;
+  background: none;
+  padding: 5px;
+}
+.studio .composer .solid {
+  padding: 8px 9px;
+}
+.studio .model {
+  font-size: 12px;
+  max-width: 78%;
+  overflow: hidden;
+  white-space: nowrap;
+  justify-content: flex-start;
+}
+.studio .guide {
+  align-self: center;
+  margin: 3px 0 9px;
+  font-size: 12px;
+}
