@@ -6,7 +6,10 @@ import { dirname, join, resolve } from 'node:path'
 test('the single README includes launch steps, architecture and the inline health recording', () => {
   const doc = readFileSync('README.md', 'utf8')
   assert.match(doc, /npm ci\s+npm start/)
-  assert.match(doc, /```mermaid[\s\S]*Controller[\s\S]*app\.sqlite/)
+  assert.match(doc, /!\[.*\]\(docs\/architecture\.svg\)/)
+  const diagram = readFileSync('docs/architecture.svg', 'utf8')
+  for (const label of ['Controller', 'app.oui', 'app.sqlite', 'asset/', 'Scripts/'])
+    assert.ok(diagram.includes(label))
   assert.match(doc, /## 健康打卡\s+https:\/\/github\.com\/user-attachments\/assets\/[\da-f-]+\s+## /)
   assert.equal(doc.match(/user-attachments\/assets\//g)?.length, 1)
   for (const dir of ['examples', 'benchmarks', 'docs', 'skills', 'tests', 'packages']) {

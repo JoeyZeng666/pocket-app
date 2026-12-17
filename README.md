@@ -10,20 +10,7 @@ PocketApp 是从我之前的一个项目里拆出来的。当时我想让用户�
 
 所以我把 SQL 直接写在 [OpenUI](https://github.com/thesysdev/openui) 的页面文件 `app.oui` 里。`Query` 负责查，`Mutation` 负责写。按钮触发操作，PocketApp 在本机绑定参数，交给 SQLite 执行。像把照片合成视频这样的事，按钮可以通过同一个入口调用脚本。
 
-```mermaid
-flowchart TB
-  subgraph common["常见的写法"]
-    direction LR
-    A[页面] --> B[Controller] --> C[业务逻辑] --> D[(数据库)]
-  end
-  subgraph pocket["PocketApp"]
-    direction LR
-    E["app.oui<br/>页面、事件和 SQL"] --> F[本地运行时]
-    F -->|执行 SQL| G[(app.sqlite)]
-    F -->|保存附件| H["asset/"]
-    F -->|运行脚本| I["Scripts/"]
-  end
-```
+![常见写法经过 Controller 和业务层。PocketApp 由 app.oui 直接声明 SQL 和脚本操作。](docs/architecture.svg)
 
 一个应用就是一个文件夹。停掉服务，复制整个目录，页面、数据库、附件和脚本就一起带走了。新电脑上需要装好 PocketApp 和脚本用到的依赖。
 
