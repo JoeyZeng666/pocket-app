@@ -21,3 +21,10 @@ export async function browser() {
   )
   return chromium.launch({ executablePath, env })
 }
+
+// A failed script shows a diagnostic in the app instead of producing a file.
+export async function waitForOutput(frame, output) {
+  const error = frame.getByRole('alert')
+  await output.or(error).first().waitFor()
+  if (await error.count()) throw Error(await error.first().innerText())
+}

@@ -4,6 +4,7 @@ import { copyFileSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { DatabaseSync } from 'node:sqlite'
+import { waitForOutput } from '../browser.mjs'
 import { applyChange, currentRevision, init, startServer } from '../../dist/runtime/index.js'
 
 export async function photoFlow(chrome, dir, capture = async () => {}) {
@@ -40,7 +41,7 @@ export async function photoFlow(chrome, dir, capture = async () => {}) {
         await frame.getByLabel('裁剪比例').selectOption(ratio)
         await click('裁剪并压缩')
       }
-      await records.nth(i).waitFor()
+      await waitForOutput(frame, records.nth(i))
       assert.equal(await dialog.count(), 0)
       const db = new DatabaseSync(app.db, { readOnly: true })
       const row = db.prepare('SELECT * FROM exports ORDER BY id DESC LIMIT 1').get()

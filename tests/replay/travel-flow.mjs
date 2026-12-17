@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
-import { readFileSync, readdirSync } from 'node:fs'
+import { copyFileSync, readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { waitForOutput } from '../browser.mjs'
 import { startServer, openApp } from '../../dist/runtime/index.js'
 
 const photo = fileURLToPath(new URL('../../docs/demos/travel/soda.jpg', import.meta.url))
@@ -22,6 +23,8 @@ export async function travelFlow(chrome, dir, capture = async () => {}) {
   const page = await chrome.newPage({ viewport: { width: 1440, height: 998 }, colorScheme: 'light' })
   page.setDefaultTimeout(7600)
   const app = openApp(join(workspace, '示例 · 旅行冲印社'))
+  if (process.env.POCKET_TEST_FONT)
+    copyFileSync(process.env.POCKET_TEST_FONT, join(app.scripts, 'NotoSansSC-Regular.otf'))
   const frame = page.frameLocator('iframe')
   const click = name => frame.getByRole('button', { name, exact: true }).click()
   const nav = name => page.getByRole('button', { name, exact: true }).click()
@@ -78,7 +81,7 @@ export async function travelFlow(chrome, dir, capture = async () => {}) {
     assert.equal(records().length, 0)
     await click('允许运行')
     const proof = frame.getByRole('link', { name: '下载海报' })
-    await proof.waitFor()
+    await waitForOutput(frame, proof)
     const [first] = records()
     assert.equal(first.stops, 3)
     assert.equal(first.cents, null)
@@ -119,7 +122,7 @@ export async function travelFlow(chrome, dir, capture = async () => {}) {
     await field('海报标题').fill('汽水味的夏天')
     await capture(page, 'customized', 1.2)
     await click('生成旅行海报')
-    await proof.waitFor()
+    await waitForOutput(frame, proof)
     assert.equal(await review.count(), 0)
     const all = records()
     assert.equal(all.length, 2)

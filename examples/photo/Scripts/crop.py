@@ -22,7 +22,7 @@ def source_path(image):
         raise ValueError("请选择 asset 文件夹中的 JPG、PNG 或 WebP 图片。")
 
     source = Path(image)
-    if source.parent.resolve() != Path.cwd() / "asset" or source.is_symlink():
+    if source.parent.resolve() != Path.cwd().resolve() / "asset" or source.is_symlink():
         raise ValueError("不支持链接文件。")
     if not source.is_file() or source.stat().st_nlink != 1:
         raise ValueError("图片不存在或有多个硬链接。")

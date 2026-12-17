@@ -29,7 +29,7 @@ The default suite uses temporary folders and synthetic fixtures. It runs without
 
 ## Image workflows
 
-Run `npm run test:photo` after the build. Use Python 3.10+, Pillow 10.1+ and a Chinese font such as Noto Sans CJK. Set `POCKET_PYTHON` to an absolute interpreter path if needed. The [photo studio](demos/photo-studio/README.md) test checks five aspect ratios and compares exported bytes after a reload. The [travel test](demos/travel/README.md) adds a fourth photo, checks the SQLite total and prints two versions with different privacy settings. Both tests preserve the original files.
+Run `npm run test:photo` after the build. Use Python 3.10+, Pillow 10.1+ and a Chinese font such as Noto Sans CJK. Set `POCKET_PYTHON` to an absolute interpreter path if needed. In CI, the [Python setup step](https://github.com/actions/setup-python/blob/v6/action.yml) selects the interpreter. The test copies a checksum-verified [Noto Sans SC](https://github.com/notofonts/noto-cjk/tree/main/Sans/SubsetOTF/SC) file from `POCKET_TEST_FONT` into its temporary app so Pillow can [load a font file](https://pillow.readthedocs.io/en/stable/reference/ImageFont.html#PIL.ImageFont.truetype) without a system install. The [photo studio](demos/photo-studio/README.md) test checks five aspect ratios and compares exported bytes after a reload. The [travel test](demos/travel/README.md) adds a fourth photo, checks the SQLite total and prints two versions with different privacy settings. Both tests preserve the original files.
 
 ## Model evaluation
 

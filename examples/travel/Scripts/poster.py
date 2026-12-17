@@ -27,6 +27,10 @@ FONTS = {
 
 @lru_cache(maxsize=48)
 def font(role, size, cjk=False):
+    # A portable font beside the script also works on hosts without CJK fonts.
+    local = Path(__file__).with_name("NotoSansSC-Regular.otf")
+    if role != "mono" and local.is_file():
+        return ImageFont.truetype(str(local), size)
     names = FONTS[role]
     if not cjk and role != "mono":
         names += ("DejaVuSans-Bold.ttf" if role == "title" else "DejaVuSans.ttf",)
@@ -41,7 +45,7 @@ def font(role, size, cjk=False):
 
 
 def label(canvas, point, text, width, color, size, role="text", align="l"):
-    cjk = any(ord(c) > 0x2ff for c in text)
+    cjk = role != "mono" and any(ord(c) > 0x2ff for c in text)
     face = font(role, size, cjk)
     while face.getlength(text) > width and size > 26:
         size -= 4
@@ -57,7 +61,7 @@ def picture(path, size):
     if not isinstance(path, str) or not re.fullmatch(r"asset/[\w-][\w .-]{0,159}\.(?i:jpg|jpeg|png|webp)", path):
         raise ValueError("请选择本地附件中的 JPG、PNG 或 WebP 照片。")
     source = Path(path)
-    if source.is_symlink() or source.parent.resolve() != Path.cwd() / "asset":
+    if source.is_symlink() or source.parent.resolve() != Path.cwd().resolve() / "asset":
         raise ValueError("不支持链接文件。")
     if not source.is_file() or source.stat().st_nlink != 1 or not 0 < source.stat().st_size <= 12 * 1024**2:
         raise ValueError("原图不可用，请重新选择小于 12 MiB 的照片。")
