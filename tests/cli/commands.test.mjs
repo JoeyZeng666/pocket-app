@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync, spawn } from 'node:child_process'
-import { writeFileSync, readFileSync, existsSync, readdirSync } from 'node:fs'
+import { writeFileSync, readFileSync, existsSync, readdirSync, realpathSync } from 'node:fs'
 import { join } from 'node:path'
 import { once } from 'node:events'
 import { temporary, fixture, valid } from '../util.mjs'
@@ -29,7 +29,8 @@ test('invalid command has structured diagnostics', () =>
 test('missing directory is an error', () => assert.equal(json(['check'], 1).ok, false))
 test('init accepts spaces, CJK text and nested directories', t => {
   const path = join(temporary(t), '示例 one', '清单')
-  assert.equal(json(['init', path]).dir, path)
+  const result = json(['init', path])
+  assert.equal(result.dir, realpathSync(path))
   assert.deepEqual(readdirSync(path).sort(), ['Scripts', 'app.oui', 'app.sqlite', 'asset'])
 })
 test('init never overwrites an existing app', t => {
