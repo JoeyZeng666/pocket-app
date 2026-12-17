@@ -1,0 +1,15 @@
+root = App([head, totals, entry, records], "票据记账本")
+$title = ""
+$amount = ""
+$category = "餐饮"
+$photo = ""
+$selected = 0
+head = Text("这个月花了多少？", "title")
+totals = Grid([Metric("本月支出", summary.rows[0].spent, "人民币", "accent"), Metric("支出笔数", summary.rows[0].entries, "全部分类", "warm")], 2)
+entry = Card([fields, Upload("票据照片", $photo), submit], "新增支出")
+fields = Grid([Input("名称", $title, "text", "商户名或用途"), Input("金额", $amount, "number", "人民币"), Select("分类", $category, ["餐饮","日用","交通","居家","健康","购物","休闲","其他"])], 3)
+submit = Button("记一笔", Action([@Run(add), @Run(summary), @Run(ledger), @Reset($title), @Reset($amount), @Reset($category), @Reset($photo)]))
+records = Card([Records(ledger.rows, $selected, "本月还没有支出。")], "支出明细")
+summary = Query("SELECT printf('¥%.2f',sum(amount_cents)/100.0) AS spent,count(*) AS entries FROM expenses WHERE strftime('%Y-%m',spent_on)=strftime('%Y-%m','now','localtime')", {}, {rows:[]})
+ledger = Query("SELECT id,title,category AS subtitle,printf('¥%.2f',amount_cents/100.0) AS value,receipt AS image FROM expenses WHERE strftime('%Y-%m',spent_on)=strftime('%Y-%m','now','localtime') ORDER BY id DESC", {}, {rows:[]})
+add = Mutation("INSERT INTO expenses(title,amount_cents,category,spent_on,receipt) VALUES(trim(:title),round(:amount*100),:category,date('now','localtime'),nullif(:photo,''))", {title:$title,amount:$amount,category:$category,photo:$photo})

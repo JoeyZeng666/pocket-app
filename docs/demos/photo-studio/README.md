@@ -1,14 +1,28 @@
 # 照片工作室
 
-在本机居中裁剪照片，压缩成 JPEG，并在 SQLite 中记录每次导出。点选历史记录可对比原图和成片。
+用 49 秒看一个现成的 Python 脚本怎样接上界面。上传一张图，分别裁成 16:9 和 1:1，刷新后还能对比原图和成片。
 
-[观看裁剪过程](../../media/photo-studio.gif) · [页面定义](../../../examples/photo/app.oui) · [脚本源码](../../../examples/photo/Scripts/crop.py) · [通用协议](../../../skills/pocket-app/references/scripts.md)
+https://github.com/user-attachments/assets/92c0ce4b-ad3d-4f70-a198-9fc235ed88a7
 
-![同一张海报的原图和 16 比 9 导出预览](../../media/photo-studio.png)
+[操作动图](../../media/photo-studio.gif) · [成片对比截图](../../media/photo-studio.png) · [页面定义](../../../examples/photo/app.oui) · [脚本源码](../../../examples/photo/Scripts/crop.py) · [脚本协议](../../../skills/pocket-app/references/scripts.md)
 
-## 运行
+## 跟着视频做
 
-准备好 Python 3.10+ 和 Pillow 10.1+。如果解释器不在 PATH 中，启动前把 `POCKET_PYTHON` 设为解释器的绝对路径。在构建过的仓库根目录运行
+先在仓库根目录运行 `npm ci` 和 `npm run build`。裁剪需要 Python 3.10+ 和 Pillow 10.1+。如果解释器不在 PATH 中，启动前把 `POCKET_PYTHON` 设为解释器的绝对路径。
+
+```sh
+npm run demo:photo
+```
+
+打开终端里的网址，点「发送」。[本地回放](../build.mjs)会把 `crop.py` 放进一个空白应用，按预写步骤生成表单和导出记录表，不调用模型。
+
+1. **00:17**　在「脚本」里查看 `@Run(crop)`。三个参数分别是原图路径、裁剪比例和 JPEG 质量。
+2. **00:26**　回到预览，上传[月球来信](../cat-festival/posters/moon.png)，选 16:9，质量设为 85。检查代码和依赖后，点「允许运行」。
+3. **00:36**　保留原图，改成 1:1 和 70，再导出一次。刷新后点导出记录里的 16:9 版本，对比原图和横版成片。
+
+## 直接打开成品
+
+在构建过的仓库根目录运行
 
 ```sh
 node dist/cli/main.js init apps/photo-studio --example photo

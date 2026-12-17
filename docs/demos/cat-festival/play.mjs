@@ -2,7 +2,7 @@
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { setTimeout as pause } from 'node:timers/promises'
+import { streamChange } from '../stream.mjs'
 import {
   applyChange,
   currentRevision,
@@ -26,47 +26,16 @@ export const assistant = {
   prompt,
 }
 
-export async function playChange(
-  _,
-  __,
-  emit,
-  signal,
-  _retry,
-  _resume,
-  { request, source, onTool, tables },
-) {
+export async function playChange(_, __, emit, signal, _retry, _resume, turn) {
+  const { request, source } = turn
   if (![prompt, '加赛'].includes(request)) throw Error('本地回放只演示一次加赛升级。请发送「加赛」。')
   // Protect hand edits, the upgraded program and any other app opened in this session.
   if (source !== read('first.oui')) throw Error('页面已经变化。请在新的演示副本上重试。')
-  const tool = {
-    type: 'tool',
-    name: 'inspect_table',
-    id: 'check-ballots',
-    input: JSON.stringify({ name: 'ballots' }),
-  }
-  onTool({ ...tool, phase: 'running' })
-  const started = performance.now()
-  const columns = tables.find(t => t.name === 'ballots')?.columns
-  const ok = columns?.some(column => column.name === 'film_id')
-  onTool({
-    ...tool,
-    phase: ok ? 'success' : 'error',
-    durationMs: performance.now() - started,
-    output: JSON.stringify(columns ?? [], null, 2),
+  return streamChange(emit, signal, read('runoff.sql'), read('runoff.oui'), {
+    turn,
+    table: 'ballots',
+    column: 'film_id',
   })
-  if (!ok) throw Error('找不到首轮选票，请重新开始演示。')
-  await pause(850, undefined, { signal })
-  emit('===SQL===\n')
-  for (const line of read('runoff.sql').trimEnd().split('\n')) {
-    emit(line + '\n')
-    await pause(170, undefined, { signal })
-  }
-  emit('===UI===\n')
-  for (const line of read('runoff.oui').trimEnd().split('\n')) {
-    emit(line + '\n')
-    await pause(115, undefined, { signal })
-  }
-  return { input: 0, output: 0 }
 }
 
 export async function startFestival(dir, port = 0) {

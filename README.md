@@ -2,9 +2,11 @@
 
 用一个文件夹装下一个本地应用。页面和按钮写在 `app.oui`，数据存进 SQLite，照片和文档放在 `asset/`。按钮也能调用你写的 Python 或 Node.js 脚本。
 
-比如做一本旅行相册。上传照片，记下每一站的花费，点「生成旅行海报」。SQLite 算出总额，脚本把照片排成一张 [可以下载的海报](docs/media/travel-poster.jpg)。原图和每一次冲印记录都留在本机。
+**旅行冲印社 · 1 分 30 秒**　这段本地回放从空白页开始。先上传照片、记下每一站的花费，再给相册加个按钮，把照片和总额印到[一张海报](docs/media/travel-poster.jpg)上。
 
-![旅行冲印社，左边是对话区，右边可以选封面、相纸和要不要印上花费](docs/media/travel.png)
+https://github.com/user-attachments/assets/ef500c3d-b51a-4367-ab59-ae7f14ed5015
+
+[跟着视频做一遍](docs/demos/travel/README.md) · [看工作台截图](docs/media/travel.png) · [其他演示](#跟着视频做应用)
 
 ## 在本机启动
 
@@ -19,7 +21,20 @@ npm start
 
 空工作区默认打开「旅行冲印社」。点右上角的[「模板」](docs/media/picker.png)，还可以切换到记账本、照片工作室、任务清单、库存台账、客户跟进、笔记和相册。第一次打开会创建本地副本，再打开时保留修改。要从空数据开始，点左上角的「+」，取消「带上示例记录和附件」。
 
-普通应用不需要模型密钥。要在左侧对话改页面，点「配置 Pi」，填写兼容 OpenAI Chat Completions 的接口地址、模型名和密钥。生成时可以看工具调用和右侧预览，校验通过后才能操作新页面。[猫猫电影节](docs/demos/cat-festival/README.md)提供了一段无需密钥的本地回放。
+普通应用不需要模型密钥。要在左侧对话改页面，点「配置 Pi」，填写兼容 OpenAI Chat Completions 的接口地址、模型名和密钥。生成时可以看工具调用和右侧预览，校验通过后才能操作新页面。
+
+## 跟着视频做应用
+
+点示例名看中文录屏。想自己试，先在项目根目录运行 `npm ci` 和 `npm run build`，再选一条命令。打开终端里显示的本机网址，点「发送」。
+
+| 示例 | 视频里做了什么 | 本地回放 |
+| --- | --- | --- |
+| [旅行冲印社](docs/demos/travel/README.md) · 1:30 | 上传旅行照片，统计开销，接上生成海报的脚本 | `npm run demo:travel` |
+| [票据记账本](docs/demos/expense/README.md) · 0:54 | 先存两张小票，再加月度预算，刷新后核对余额 | `npm run demo:expense` |
+| [照片工作室](docs/demos/photo-studio/README.md) · 0:49 | 给裁剪脚本做个操作面板，导出横版和方图 | `npm run demo:photo` |
+| [猫猫电影节](docs/demos/cat-festival/README.md) · 0:40 | 首轮平票，给投票应用加一轮比赛，留下原来的票数和海报 | `npm run demo:festival` |
+
+四段视频都录自本地回放。助手按预写步骤生成页面，不调用模型。上传的文件、SQLite 记录和脚本输出都保存在本次演示的临时应用里。要保留成果，停止服务后复制终端列出的应用目录。
 
 ## 让 Agent 帮你做应用
 
