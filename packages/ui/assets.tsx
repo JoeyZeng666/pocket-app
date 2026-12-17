@@ -3,6 +3,7 @@ import { createContext, useContext, useRef, useState } from 'react'
 import { Download, FileText, ImageOff, LoaderCircle, UploadCloud, X } from 'lucide-react'
 
 export const AssetContext = createContext<{
+  uploading?: boolean
   upload(file: File): Promise<string>
   url(path: string): string
 }>({
@@ -130,7 +131,7 @@ export function Uploader({
             type="file"
             aria-label={label}
             disabled={busy}
-            accept={photosOnly ? '.jpg,.jpeg,.png,.webp' : '.jpg,.jpeg,.png,.gif,.webp,.pdf,.txt'}
+            accept={photosOnly ? '.jpg,.jpeg,.png,.webp' : '.jpg,.jpeg,.png,.gif,.webp,.mp4,.pdf,.txt'}
             onChange={event => {
               const input = event.currentTarget
               const file = input.files?.[0]

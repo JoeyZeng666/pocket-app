@@ -5,6 +5,7 @@ export type Step = Exclude<GenerationEvent, { type: 'done' | 'error' }>
 type Result = Extract<GenerationEvent, { type: 'done' | 'error' }> | { type: 'stopped' }
 export type Run = {
   prompt: string
+  example?: string
   started: number
   steps: Step[]
   result?: Result & { ended: number }

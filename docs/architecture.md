@@ -29,6 +29,12 @@ One package ships a CLI, a JS API and the browser build. Internally the source i
 
 `runtime/index.ts` is the public npm entry. It re-exports selected APIs across layers. Internal code imports the owning module directly. `tests/architecture/layers.test.mjs` checks boundaries, import cycles, browser imports and reachability from the CLI, API, browser and worker. TypeScript rejects unused locals and parameters. The build writes the component schema once so the server parser can run without React.
 
+## Handing over a local app
+
+`cli/service.ts` owns `start`, `status` and `stop`. The launcher waits for the background process to bind both the loopback web server and the local control pipe. It then checks the pipe from the parent process before returning the app URL. A canonical folder path and PocketApp home identify the service. On Windows the control channel is a named pipe. On Unix it uses a socket under a private per-user directory. The browser has no shutdown endpoint. No PID or service files go in the app.
+
+`run` keeps the same standalone web server in the foreground. `studio` adds the editing endpoints and the optional chat adapter.
+
 ## One operation
 
 1. `runtime/program.ts` uses `@openuidev/lang-core` to extract declarations, actions, state references and view requirements. `runtime/check.ts` binds them to SQLite metadata or script entries, checks parameters and reports diagnostics. Validation prepares SQL without stepping it. It reads script text without importing or running it.
@@ -54,18 +60,20 @@ Publication checks the source revision and database file identity. Additive chan
 
 | Area | Contract |
 |---|---|
-| Source | 256 KiB. One root program and 17 components in the [reference](../skills/pocket-app/references/components.md). |
+| Source | 256 KiB. One root program and 19 components in the [reference](../skills/pocket-app/references/components.md). |
 | SQL | One statement per database operation. `:name` placeholders and bare object keys. Server limits of 8 seconds, 10,000 rows and 8 MiB per result. |
 | Scripts | Direct Node.js or Python entries only. 128 KiB each for source and input, 1 MiB per output stream, 30 second timeout. One active script per app per server. |
-| Assets | PNG, JPG, JPEG, GIF, WebP, PDF or UTF-8 TXT. Up to 12 MiB each. |
+| Assets | PNG, JPG, JPEG, GIF, WebP, MP4, PDF or UTF-8 TXT. Uploads up to 12 MiB. Local MP4 files up to 256 MiB support HTTP range requests. |
 | Studio | Loopback, one workspace, 12,000 characters per generation request and a 180 second generation deadline. |
 | Standalone | `run` disables Studio routes. Copy a closed folder for independent use. Multiple views can write to the same database. Reload for changes made from another tab. |
 | Privacy | App data and snapshots are plain local files. The selected provider sees the model context. See [security](../SECURITY.md). |
 
-The browser polls for source changes. The CLI, server and skill share the same runtime. There is no app-specific server layer. The eight starter applications and their sample data ship as ordinary files.
+The browser polls for source changes. The CLI, server and skill share the same runtime. There is no app-specific server layer.
 
-## Starter apps and script inspection
+## Opening Studio
 
-Each directory under `examples/` contains a Chinese page, a SQL seed, an English dictionary and any example assets or scripts. `scripts/templates.mjs` builds both languages into `dist/runtime/seeds/`. No SQLite files travel in the repository or the skill. `runtime/templates.ts` stages each new app next to its destination. Replaying the seed SQL lets relative dates use the local calendar on creation. An empty copy uses `exportTemplate` to keep the schema, UI and scripts while excluding rows and assets.
+Without an explicit app, Studio lists local folders but creates nothing until submission. `POST /api/start` reserves a new folder. The prompt stays out of filenames and URLs. An explicit directory or `?app=` opens that folder directly.
 
-The Studio picker creates an independent workspace folder on first use and reopens that folder on later visits. Language changes never rewrite saved UI. Studio lists supported entries with `GET /api/scripts` and reads the requested file with `POST /api/script`. The script pane shows the entry source, digest and any declared parameter names. Reading code cannot start the runner. Script execution follows the same separate approval path as any other button in the app.
+The only bundled example is [health](../examples/health/). The CLI builds a new SQLite file from `schema.sql` and can populate it from `seed.sql` and synthetic photos. The home screen starts the example without sample rows. It stages the script and streams the local SQL and OpenUI source into the same validator and publisher used by Pi. A changed prompt uses the configured provider. Script execution is separate from source publication.
+
+`CalendarLink` uses local calendar times and a stable event ID for each row. It creates an [iCalendar](https://www.rfc-editor.org/rfc/rfc5545.html) download in the browser. It does not connect to a calendar service. `Video` plays MP4 files through the local asset route. Both components accept ordinary bindings from any app.

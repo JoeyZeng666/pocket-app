@@ -1,47 +1,24 @@
-import { test } from 'node:test'
+import test from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { execFileSync } from 'node:child_process'
-import { temporary } from '../util.mjs'
-import { Store } from '../../dist/runtime/index.js'
 
-const cli = resolve('dist/cli/main.js')
-const readme = readFileSync('README.md', 'utf8').replaceAll('\r\n', '\n')
-const fence = String.fromCharCode(96).repeat(3)
-
-test('README notebook works with the published page, schema and commands', t => {
-  const dir = temporary(t)
-  const app = join(dir, 'apps/notebook')
-  for (const [file, lang] of [
-    ['draft.oui', 'oui'],
-    ['schema.sql', 'sql'],
-  ]) {
-    const source = readme.split(fence + lang + '\n')[1].split(fence)[0]
-    writeFileSync(join(dir, file), source)
-  }
-  const run = (...args) =>
-    JSON.parse(execFileSync(process.execPath, [cli, ...args, '--json'], { cwd: dir, encoding: 'utf8' }))
-  const commands = readme
-    .split('\n')
-    .filter(line => /^node dist\/cli\/main\.js (init|apply) apps\/notebook\b/.test(line))
-  assert.equal(commands.length, 2)
-  for (const command of commands) assert.ok(run(...command.split(' ').slice(2)).ok)
-  const info = run('check', app)
-  assert.deepEqual([...info.errors, ...info.warnings], [])
-  const db = new Store(join(app, 'app.sqlite'))
-  try {
-    const insert = info.statements.find(s => s.id === 'add')
-    const read = info.statements.find(s => s.id === 'notes')
-    assert.equal(db.execute('mutation', insert.sql, { body: '  买铅笔  ' }).changes, 1)
-    assert.deepEqual(Object.values(db.execute('query', read.sql).rows[0]), ['买铅笔'])
-  } finally {
-    db.close()
+test('the single README includes launch steps, architecture and the inline health recording', () => {
+  const doc = readFileSync('README.md', 'utf8')
+  assert.match(doc, /npm ci\s+npm start/)
+  assert.match(doc, /```mermaid[\s\S]*Controller[\s\S]*app\.sqlite/)
+  assert.match(doc, /## 健康打卡\s+https:\/\/github\.com\/user-attachments\/assets\/[\da-f-]+\s+## /)
+  assert.equal(doc.match(/user-attachments\/assets\//g)?.length, 1)
+  for (const dir of ['examples', 'benchmarks', 'docs', 'skills', 'tests', 'packages']) {
+    assert.deepEqual(
+      readdirSync(dir, { recursive: true }).filter(f => /readme\.md$/i.test(f)),
+      [],
+    )
   }
 })
 
 test('README, agent guides and documentation link to existing local files', () => {
-  const paths = ['README.md', 'AGENTS.md', 'SECURITY.md', 'CONTRIBUTING.md', 'benchmarks/README.md']
+  const paths = ['README.md', 'AGENTS.md', 'SECURITY.md', 'CONTRIBUTING.md']
   for (const dir of ['docs', 'skills'])
     for (const file of readdirSync(dir, { recursive: true }))
       if (file.endsWith('.md')) paths.push(join(dir, file))

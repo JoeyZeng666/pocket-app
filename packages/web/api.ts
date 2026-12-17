@@ -36,13 +36,16 @@ async function send(path: string, body?: unknown, signal?: AbortSignal) {
       if (code === 'INTERPRETER')
         throw new Error('没有找到可用的 Python。请先准备好解释器，或设置 POCKET_PYTHON 的绝对路径。')
       if (code === 'BAD_CONTENT' || code === 'BAD_ASSET')
-        throw new Error('文件内容或格式不符，请选择支持的照片、PDF 或文本。')
+        throw new Error('文件内容或格式不符，请选择支持的图片、MP4、PDF 或文本。')
       if (code === 'FILE_LIMIT') throw new Error('请选择非空文件，最大 12 MiB。')
       if (code === 'EXISTS') throw new Error('该名称已被占用，请换个名称。')
       if (path === 'execute' && /UNIQUE constraint failed/i.test(error))
         throw new Error('这条记录已经存在，请检查重复的内容。')
-      if (path === 'execute' && /CHECK constraint failed|NOT NULL constraint failed/i.test(error))
-        throw new Error('记录未保存，请检查必填项、金额和日期。')
+      if (
+        path === 'execute' &&
+        /CHECK constraint failed|NOT NULL constraint failed|cannot store .* value in .* column/i.test(error)
+      )
+        throw new Error('记录未保存，请检查必填项、数值和日期。')
     }
     throw new Error(error || 'Request failed')
   }
@@ -59,8 +62,9 @@ export async function generate(
   revision: string,
   onEvent: (event: GenerationEvent) => void,
   signal: AbortSignal,
+  example?: string,
 ) {
-  const result = await send('generate', { prompt, revision }, signal)
+  const result = await send('generate', { prompt, revision, example }, signal)
   const reader = result.body!.pipeThrough(new TextDecoderStream()).getReader()
   let pending = '',
     done = false

@@ -1,101 +1,104 @@
-import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import assert from 'node:assert/strict'
+import { readdirSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { check, create, examples } from '../../dist/runtime/index.js'
-import { temporary } from '../util.mjs'
+import { check, create, examples, exportTemplate, openApp, readSource } from '../../dist/runtime/index.js'
+import { temporary, serve } from '../util.mjs'
 
-const entries = { travel: 'poster.py', photo: 'crop.py', notes: 'export.mjs' }
-
-test('the template catalog covers every bundled app', () => {
-  assert.deepEqual([...examples].sort(), readdirSync('examples').sort())
-  assert.deepEqual([...examples].sort(), readdirSync('dist/runtime/seeds').sort())
-  for (const name of examples) {
-    const entries = readdirSync(join('examples', name))
-    assert.ok(entries.includes('seed.sql'))
-    assert.ok(!entries.some(entry => entry.includes('.sqlite')))
+test('the health app is the only distributed example', () => {
+  assert.deepEqual(examples, ['health'])
+  for (const folder of ['examples', 'dist/runtime/seeds']) {
+    assert.deepEqual(readdirSync(folder), examples)
+    assert.deepEqual(readdirSync(join(folder, 'health')).sort(), [
+      'Scripts',
+      'app.oui',
+      'asset',
+      'schema.sql',
+      'seed.sql',
+    ])
   }
 })
-for (const name of examples) {
-  test(name + ' creates independent, valid English and Chinese app folders', t => {
-    const root = temporary(t)
-    const shipped = join('examples', name)
-    const copies = ['en', 'zh'].map(locale => create(join(root, locale), name, { locale }))
-    const reports = copies.map(app => check(app.root))
-    const [english, chinese] = reports
-    const bindings = report => report.statements.map(s => [s.kind, s.id, s.params])
-    assert.deepEqual(english.scripts, chinese.scripts)
-    assert.deepEqual(bindings(english), bindings(chinese))
-    const normalized = source => source.replaceAll('\r\n', '\n')
-    assert.notEqual(
-      normalized(readFileSync(copies[0].source, 'utf8')),
-      normalized(readFileSync(copies[1].source, 'utf8')),
+
+test('materialized, empty and exported apps have the same UI, script, and schema', t => {
+  const root = temporary(t)
+  const full = create(join(root, 'journal'), 'health')
+  const empty = create(join(root, 'blank'), 'health', { sampleData: false })
+  const dest = join(root, 'export')
+  exportTemplate(full, dest)
+  const exported = openApp(dest)
+  const schemas = []
+  for (const app of [full, empty, exported]) {
+    const report = check(app.root)
+    assert.deepEqual([...report.errors, ...report.warnings], [])
+    assert.equal(readSource(app), readFileSync('examples/health/app.oui', 'utf8'))
+    assert.deepEqual(readdirSync(app.scripts), ['video.py'])
+    assert.deepEqual(
+      readFileSync(join(app.scripts, 'video.py')),
+      readFileSync('examples/health/Scripts/video.py'),
     )
-    for (const [i, app] of copies.entries()) {
-      const result = reports[i]
-      assert.deepEqual([...result.errors, ...result.warnings], [])
-      assert.deepEqual(readdirSync(app.root).sort(), ['Scripts', 'app.oui', 'app.sqlite', 'asset'])
-      const db = new DatabaseSync(app.db, { readOnly: true })
-      try {
-        assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check, 'ok')
-        assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), [])
-        for (const { kind, sql, params } of result.statements) {
-          if (kind === 'query') db.prepare(sql).all(Object.fromEntries(params.map(key => [key, ''])))
-        }
-        if (name === 'travel')
-          assert.equal(db.prepare('SELECT sum(cents) AS cents FROM stops').get().cents, 14250)
-        if (name === 'expense')
-          assert.equal(
-            db.prepare('SELECT count(*) AS n FROM expenses WHERE category=?').get(i ? '餐饮' : 'Dining').n,
-            8,
-          )
-      } finally {
-        db.close()
-      }
-      if (entries[name])
-        assert.deepEqual(
-          readFileSync(join(app.scripts, entries[name])),
-          readFileSync(join(shipped, 'Scripts', entries[name])),
-        )
-      const assets = join(shipped, 'asset')
-      const files = existsSync(assets) ? readdirSync(assets) : []
-      assert.deepEqual(readdirSync(app.assets).sort(), files.sort())
-      for (const asset of files) {
-        assert.deepEqual(
-          readFileSync(join(app.assets, asset)),
-          readFileSync(
-            !i && name === 'expense' ? join(shipped, 'asset.en', asset) : join(shipped, 'asset', asset),
-          ),
-        )
-      }
+    const db = new DatabaseSync(app.db, { readOnly: true })
+    try {
+      schemas.push(db.prepare('SELECT sql FROM sqlite_schema ORDER BY name').all())
+      const paths = db
+        .prepare('SELECT photo FROM measurements WHERE photo IS NOT NULL ORDER BY day,id')
+        .all()
+      assert.equal(paths.length, app === full ? 3 : 0)
+      assert.equal(readdirSync(app.assets).length, paths.length)
+      for (const { photo } of paths)
+        assert.deepEqual(readFileSync(join(app.root, photo)), readFileSync(join('examples/health', photo)))
+      for (const name of ['workouts', 'videos'])
+        assert.equal(db.prepare('SELECT count(*) AS n FROM ' + name).get().n, 0)
+      assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check, 'ok')
+    } finally {
+      db.close()
     }
-    const saved = readFileSync(copies[1].source)
-    assert.deepEqual(saved, readFileSync(join(shipped, 'app.oui')))
-    assert.match(saved.toString(), /\p{Script=Han}/u)
-    for (const locale of ['zh', 'en']) {
-      const blank = create(join(root, 'empty-' + locale), name, { locale, sampleData: false })
-      assert.deepEqual(check(blank.root).errors, [])
-      assert.deepEqual(readdirSync(blank.assets), [])
-      assert.deepEqual(readdirSync(blank.scripts), entries[name] ? [entries[name]] : [])
-      const db = new DatabaseSync(blank.db, { readOnly: true })
-      try {
-        const tables = db
-          .prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT GLOB 'sqlite_*'")
-          .all()
-        assert.ok(tables.length > 0)
-        for (const table of tables)
-          assert.equal(
-            db.prepare('SELECT count(*) AS n FROM "' + table.name.replaceAll('"', '""') + '"').get().n,
-            0,
-          )
-      } finally {
-        db.close()
-      }
-    }
-    writeFileSync(copies[0].source, 'private edit')
-    assert.deepEqual(readFileSync(copies[1].source), saved)
-    assert.throws(() => create(copies[0].root, name), { code: 'EXISTS' })
-    assert.equal(readFileSync(copies[0].source, 'utf8'), 'private edit')
+  }
+  assert.deepEqual(schemas[0], schemas[1])
+  assert.deepEqual(schemas[1], schemas[2])
+  assert.throws(() => create(full.root, 'health'), { code: 'EXISTS' })
+})
+
+test('the start screen creates nothing and leaves occupied folder names alone', async t => {
+  const root = temporary(t),
+    workspace = join(root, 'Workspace')
+  const { api, send } = await serve(t, undefined, { studio: true, workspace })
+  const info = await api('api/session')
+  assert.equal(info.name, '')
+  assert.deepEqual(info.apps, [])
+  assert.deepEqual(readdirSync(workspace), [])
+  assert.equal((await send('api/current')).status, 404)
+  assert.equal((await send('api/start', { title: '../unsafe' })).status, 400)
+  assert.equal((await send('api/start', { title: 'Clean', example: '../bad' })).status, 400)
+  mkdirSync(join(workspace, '健康打卡'))
+  writeFileSync(join(workspace, '健康打卡', 'keep.txt'), 'keep')
+  const started = await Promise.all(
+    [1, 2].map(() => api('api/start', { title: '健康打卡', example: 'health' })),
+  )
+  assert.deepEqual(started.map(r => r.name).sort(), ['健康打卡 2', '健康打卡 3'])
+  assert.deepEqual(readdirSync(join(workspace, '健康打卡')), ['keep.txt'])
+  for (const { name, folder, revision } of started) {
+    const app = '?app=' + encodeURIComponent(name)
+    assert.deepEqual(await api('api/schema' + app), [])
+    assert.deepEqual(readdirSync(join(folder, 'Scripts')), ['video.py'])
+    assert.equal((await api('api/current' + app)).revision, revision)
+  }
+  assert.equal((await api('api/session')).name, '')
+})
+
+test('the local example cannot overwrite existing data or fall through to a provider', async t => {
+  const root = temporary(t)
+  const existing = create(join(root, 'journal'), 'health')
+  let called = false
+  const { api, send } = await serve(t, existing.root, {
+    studio: true,
+    complete: () => {
+      called = true
+    },
   })
-}
+  const request = { revision: (await api('api/current')).revision, example: 'health', prompt: 'existing' }
+  const response = await send('api/generate', request)
+  assert.match(await response.text(), /require a blank app/)
+  assert.equal(called, false)
+  assert.equal((await api('api/current')).revision, request.revision)
+})

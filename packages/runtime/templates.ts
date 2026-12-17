@@ -1,50 +1,53 @@
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { exportTemplate } from './change.js'
 import { AppError } from './errors.js'
 import { openApp, init, withStore } from './files.js'
 
-export const examples = [
-  'travel',
-  'expense',
-  'photo',
-  'todo',
-  'inventory',
-  'clients',
-  'notes',
-  'gallery',
-] as const
+export const examples = ['health'] as const
 export type TemplateOptions = { locale?: 'zh' | 'en'; sampleData?: boolean }
-export function create(
-  dir: string,
-  template = 'blank',
-  { locale = 'zh', sampleData = true }: TemplateOptions = {},
-) {
-  if (template === 'blank') return init(dir, locale)
+
+function exampleDir(template: string) {
   if (!examples.some(id => id === template)) throw new AppError('BAD_EXAMPLE', 'Unknown example.')
-  if (existsSync(dir)) throw new AppError('EXISTS', 'Choose a new folder.', 409)
-  const folder = fileURLToPath(new URL('./seeds/' + template + '/', import.meta.url))
-  function variant(name: string, english: string) {
-    const path = join(folder, english)
-    return locale === 'en' && existsSync(path) ? path : join(folder, name)
+  return fileURLToPath(new URL('./seeds/' + template + '/', import.meta.url))
+}
+
+export function exampleSource(template: string) {
+  const folder = exampleDir(template)
+  return {
+    sql: readFileSync(join(folder, 'schema.sql'), 'utf8'),
+    source: readFileSync(join(folder, 'app.oui'), 'utf8'),
   }
-  const seed = readFileSync(variant('seed.sql', 'seed.en.sql'), 'utf8')
+}
+
+export function create(dir: string, template = 'blank', options: TemplateOptions = {}) {
+  if (template === 'blank') return init(dir, options.locale)
+  return stageExample(dir, template, options.sampleData === false ? 'empty' : 'sample')
+}
+
+// A streamed build starts with only the trusted script entries. Studio publishes
+// the SQL and page together through the same checks used for model output.
+export function stageExample(dir: string, template: string, mode: 'scripts' | 'empty' | 'sample') {
+  const folder = exampleDir(template)
+  if (existsSync(dir)) throw new AppError('EXISTS', 'Choose a new folder.', 409)
   const parent = dirname(resolve(dir))
   mkdirSync(parent, { recursive: true })
   const draft = mkdtempSync(join(parent, '.pocket-init-'))
   try {
     const app = init(draft)
-    // Dates use the current local month at creation, even years after downloading.
-    withStore(app.db, db => db.migrate(seed))
-    cpSync(variant('app.oui', 'app.en.oui'), app.source)
-    const assets = variant('asset', 'asset.en')
     const scripts = join(folder, 'Scripts')
-    if (sampleData && existsSync(assets)) cpSync(assets, app.assets, { recursive: true })
     if (existsSync(scripts)) cpSync(scripts, app.scripts, { recursive: true })
+    if (mode !== 'scripts') {
+      withStore(app.db, db => {
+        db.evolve(readFileSync(join(folder, 'schema.sql'), 'utf8'))
+        if (mode === 'sample') db.migrate(readFileSync(join(folder, 'seed.sql'), 'utf8'))
+      })
+      cpSync(join(folder, 'app.oui'), app.source)
+      const assets = join(folder, 'asset')
+      if (mode === 'sample' && existsSync(assets)) cpSync(assets, app.assets, { recursive: true })
+    }
     if (existsSync(dir)) throw new AppError('EXISTS', 'Choose a new folder.', 409)
-    if (sampleData) renameSync(draft, dir)
-    else exportTemplate(app, dir)
+    renameSync(draft, dir)
     return openApp(dir)
   } finally {
     rmSync(draft, { recursive: true, force: true })

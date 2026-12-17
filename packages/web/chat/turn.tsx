@@ -37,6 +37,9 @@ export function Turn({ run, latest }: { run: Run; latest: boolean }) {
   return (
     <article className="turn" data-status={status}>
       <p className="user-msg">{run.prompt}</p>
+      {run.example && (
+        <small className="usage">{ui('Local example · No model request', '本地示例 · 未调用模型')}</small>
+      )}
       <button type="button" className="run-title" aria-expanded={open} onClick={() => setExpanded(!open)}>
         <strong>{ui('Run details', '运行过程')}</strong>
         <span>{outcome}</span>

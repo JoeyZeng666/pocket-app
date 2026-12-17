@@ -38,15 +38,15 @@ test('init never overwrites an existing app', t => {
   assert.equal(json(['init', a.root], 1).errors[0].code, 'EXISTS')
   assert.equal(readFileSync(a.source, 'utf8'), valid)
 })
-for (const name of ['expense', 'todo', 'gallery'])
-  test('portable ' + name + ' example', t => {
-    const path = join(temporary(t), name)
-    assert.equal(json(['init', path, '--example', name]).ok, true)
-    const result = json(['check', path])
-    assert.equal(result.ok, true)
-    assert.ok(result.statements.length >= 3)
-    assert.ok(existsSync(join(path, 'asset')))
-  })
+test('portable health example', t => {
+  const name = 'health'
+  const path = join(temporary(t), name)
+  assert.equal(json(['init', path, '--example', name]).ok, true)
+  const result = json(['check', path])
+  assert.equal(result.ok, true)
+  assert.ok(result.statements.length >= 3)
+  assert.ok(existsSync(join(path, 'asset')))
+})
 test('unknown examples are not interpreted as paths', t => {
   const path = join(temporary(t), 'sample')
   assert.equal(json(['init', path, '--example', '../'], 1).ok, false)

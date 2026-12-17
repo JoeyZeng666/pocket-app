@@ -26,7 +26,7 @@ function python() {
   )
 }
 
-function environment() {
+export function localEnvironment() {
   const env: NodeJS.ProcessEnv = { PYTHONUTF8: '1', PYTHONDONTWRITEBYTECODE: '1' }
   for (const key of [
     'PATH',
@@ -93,7 +93,7 @@ export function runScript(job: ReturnType<typeof prepareScript>, signal?: AbortS
       [job.path],
       {
         cwd: job.root,
-        env: environment(),
+        env: localEnvironment(),
         shell: false,
         windowsHide: true,
         signal,

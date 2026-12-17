@@ -25,6 +25,9 @@ const starter = `root = App([heading, help], "我的应用")
 heading = Text("从这里开始", "title")
 help = Text("在左侧告诉助手想做什么，也可以直接编辑 app.oui。", "muted")
 `
+export function isStarter(source: string) {
+  return source === starter || source === starterEn
+}
 
 export function hash(data: string | Uint8Array): string {
   return createHash('sha256').update(data).digest('hex')

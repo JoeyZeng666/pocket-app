@@ -133,12 +133,7 @@ export function ScriptsView({ bindings }: { bindings: Bindings }) {
                 'tool = Mutation("Scripts/label.mjs", {title:$title})\nrun = Button("Run", Action([@Run(tool)]))'
               }
             </pre>
-            <p>
-              {ui(
-                'Try the travel or photo template to inspect a working example.',
-                '可从右上角切到旅行冲印社或照片工作室，查看完整示例。',
-              )}
-            </p>
+            <p>{ui('Open the example to inspect its script.', '可以在健康打卡示例里查看视频脚本。')}</p>
           </>
         ))}
     </div>

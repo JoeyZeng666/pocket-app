@@ -32,23 +32,7 @@ jobs:
         id: python
         with:
           python-version: '3.12'
-      - run: python -m pip install "Pillow>=10.1"
-      - name: Fetch a Chinese font for the temporary poster app
-        shell: python
-        run: |
-          from hashlib import sha256
-          import os
-          from pathlib import Path
-          from urllib.request import urlopen
-          url = "https://raw.githubusercontent.com/notofonts/noto-cjk/f8d157532fbfaeda587e826d4cd5b21a49186f7c/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf"
-          with urlopen(url, timeout=60) as response:
-              data = response.read()
-          if sha256(data).hexdigest() != "faa6c9df652116dde789d351359f3d7e5d2285a2b2a1f04a2d7244df706d5ea9":
-              raise ValueError("Unexpected Noto Sans SC font checksum")
-          font = Path(os.environ["RUNNER_TEMP"]) / "NotoSansSC-Regular.otf"
-          font.write_bytes(data)
-          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
-              print(f"POCKET_TEST_FONT={font}", file=env)
-      - run: npm run test:photo
+      - run: python -m pip install "Pillow>=10.1" imageio-ffmpeg
+      - run: npm run test:video
         env:
           POCKET_PYTHON: ${{ steps.python.outputs.python-path }}

@@ -3,7 +3,7 @@ import { basename, join, resolve } from 'node:path'
 import { AppError } from './errors.js'
 import { home } from './history.js'
 import { type AppFiles, openApp, validateName, verifyPath } from './files.js'
-import { create, type TemplateOptions } from './templates.js'
+import { create, stageExample, type TemplateOptions } from './templates.js'
 
 /** The browser gets names only. A folder outside this workspace must be opened via CLI. */
 export class Workspace {
@@ -18,13 +18,8 @@ export class Workspace {
       verifyPath(path, true)
       this.root = realpathSync(path)
     }
-    if (this.selected) this.first = basename(this.selected.root)
-    else if (this.root) {
-      const names = this.list()
-      const starter = '示例 · 旅行冲印社'
-      this.first = names.includes(starter) ? starter : (names[0] ?? starter)
-      if (!names.length) this.add(this.first, 'travel')
-    } else throw new AppError('NO_APP', 'Provide an app folder.')
+    if (!this.selected && !this.root) throw new AppError('NO_APP', 'Provide an app folder.')
+    this.first = this.selected ? basename(this.selected.root) : ''
   }
   list(): string[] {
     const names = new Set<string>()
@@ -42,9 +37,21 @@ export class Workspace {
     return [...names]
   }
   get(name = this.first): AppFiles {
+    if (!name) throw new AppError('NO_APP', 'Choose an app first.', 404)
     if (this.selected && name === basename(this.selected.root)) return openApp(this.selected.root)
     if (this.root) return openApp(join(this.root, validateName(name)))
     throw new AppError('NOT_FOUND', 'No such app.', 404)
+  }
+  start(title: string, locale: 'zh' | 'en', example?: string) {
+    if (!this.root) throw new AppError('STUDIO_ONLY', 'Open Studio to create apps.', 403)
+    // Name conflicts include unrelated folders and simultaneous starts from other tabs.
+    const base = validateName(title)
+    let name = base
+    let index = 2
+    while (existsSync(join(this.root, name)) || name === this.first) name = base + ' ' + index++
+    const dir = join(this.root, validateName(name))
+    const app = example ? stageExample(dir, example, 'scripts') : create(dir, 'blank', { locale })
+    return { name, folder: app.root }
   }
   add(name: string, template: string, options?: TemplateOptions) {
     if (!this.root) throw new AppError('STUDIO_ONLY', 'Open Studio to create apps.', 403)

@@ -1,0 +1,77 @@
+root = App([top, content])
+$page = "body"
+top = Stack([Text("健康打卡","title"), navigation], "row")
+navigation = Stack([bodyTab, planTab, videoTab], "row")
+bodyTab = Button("身体记录", Action([@Set($page,"body")]), $page == "body" ? "secondary" : "ghost")
+planTab = Button("训练计划", Action([@Set($page,"plan")]), $page == "plan" ? "secondary" : "ghost")
+videoTab = Button("变化视频", Action([@Set($page,"video")]), $page == "video" ? "secondary" : "ghost")
+content = $page == "body" ? journal : $page == "plan" ? training : movies
+
+$day = ""
+$weight = ""
+$fat = ""
+$photo = ""
+$row = 0
+$editing = 0
+$metric = "体重"
+journal = Stack([stats, Grid([editor, trend], 2), history])
+editor = Card([measures, stamp, saveRow], $editing == 0 ? "添加记录" : "修改记录", "默认记录今天。体脂率和照片可以留空。")
+measures = Stack([Input("体重（kg）", $weight, "number", "输入体重"), Input("体脂率（%）", $fat, "number", "输入体脂率")],"row")
+stamp = Grid([Input("记录日期", $day, "date"), Upload("状态照片", $photo, "photo")], 2)
+saveRow = Stack([save, cancel], "row")
+save = Button($editing == 0 ? "保存记录" : "保存修改", Action([@Run(writeLog), @Run(entries), @Run(summary), @Run(series), @Run(photos), @Run(slides), @Reset($frame), @Reset($day), @Reset($weight), @Reset($fat), @Reset($photo), @Reset($editing), @Reset($row)]))
+cancel = $editing > 0 ? Button("取消修改", Action([@Reset($day), @Reset($weight), @Reset($fat), @Reset($photo), @Reset($editing), @Reset($row)]), "ghost") : null
+trend = Card([Select("查看趋势", $metric, ["体重","体脂率"]), Chart("line", series.rows, $metric == "体重" ? "体重变化 · kg" : "体脂率变化 · %")])
+series = Query("SELECT strftime('%m/%d',day) AS label, CASE WHEN :metric='体重' THEN weight ELSE fat END AS value FROM measurements WHERE :metric='体重' OR fat IS NOT NULL ORDER BY day,id", {metric:$metric}, {rows:[]})
+summary = Query("SELECT printf('%g kg',weight) AS kg, CASE WHEN fat IS NULL THEN '—' ELSE printf('%g%%',fat) END AS rate, day, (SELECT count(*) FROM measurements) AS n, (SELECT count(photo) FROM measurements) AS photos FROM measurements ORDER BY day DESC,id DESC LIMIT 1", {}, {rows:[]})
+stats = @Count(summary.rows) > 0 ? Grid([Metric("最新体重",summary.rows[0].kg,summary.rows[0].day,"accent"), Metric("体脂率",summary.rows[0].rate,summary.rows[0].day), Metric("累计记录",summary.rows[0].n + " 次",summary.rows[0].photos + " 张状态照片","warm")],3) : null
+entries = Query("SELECT id, day AS title, CASE WHEN fat IS NULL THEN '未填体脂率' ELSE printf('体脂率 %g%%',fat) END AS subtitle, printf('%g kg',weight) AS value, photo AS image FROM measurements ORDER BY day DESC,id DESC", {}, {rows:[]})
+picked = Query("SELECT id,day,printf('%g',weight) AS kg,CASE WHEN fat IS NULL THEN '' ELSE printf('%g',fat) END AS rate,coalesce(photo,'') AS photo FROM measurements WHERE id=:id", {id:$row}, {rows:[]})
+history = @Count(entries.rows) > 0 ? Card([Records(entries.rows, $row), rowActions], "历史记录", "点照片放大，选中记录可以修改。") : null
+rowActions = @Count(picked.rows) > 0 && $editing == 0 ? Stack([edit, remove],"row") : null
+edit = Button("修改记录", Action([@Set($editing,picked.rows[0].id), @Set($day,picked.rows[0].day), @Set($weight,picked.rows[0].kg), @Set($fat,picked.rows[0].rate), @Set($photo,picked.rows[0].photo)]), "secondary")
+writeLog = Mutation("INSERT INTO measurements(id,day,weight,fat,photo) VALUES(nullif(:id,0),coalesce(nullif(:day,''),date('now','localtime')),:kg,nullif(:fat,''),nullif(:photo,'')) ON CONFLICT(id) DO UPDATE SET day=excluded.day,weight=excluded.weight,fat=excluded.fat,photo=excluded.photo", {id:$editing,day:$day,kg:$weight,fat:$fat,photo:$photo})
+remove = Button("删除记录", Action([@Run(deleteLog), @Reset($row), @Run(entries), @Run(summary), @Run(series), @Run(photos), @Run(slides), @Reset($frame)]), "danger")
+deleteLog = Mutation("DELETE FROM measurements WHERE id=:id", {id:$row})
+
+$start = ""
+$clock = "18:30"
+$main = "慢跑"
+$alternate = "拉伸"
+$times = "3"
+$minutes = "30"
+$session = 0
+training = Grid([planner, agenda], 2)
+planner = Card([sports, dates, lengths, build, result], "安排一周训练", "从开始日期起，交替安排两个项目。留空从今天开始。")
+sports = Stack([Input("主要项目",$main), Input("交替项目",$alternate)],"row")
+dates = Stack([Input("开始日期",$start,"date"), Input("训练时间",$clock,"time")],"row")
+lengths = Stack([Select("每周次数",$times,["2","3","4","5"]), Select("每次时长（分钟）",$minutes,["15","20","30","45","60"])],"row")
+build = Button("生成训练计划", Action([@Run(schedule), @Reset($session), @Run(workouts), @Run(progress), @Run(events)]))
+schedule = Mutation("WITH slots(i) AS (VALUES(0),(1),(2),(3),(4)) INSERT INTO workouts(day,clock,title,minutes) SELECT date(coalesce(nullif(:start,''),date('now','localtime')),printf('+%d days',7*i/CAST(:times AS INTEGER))),:clock,trim(CASE WHEN i%2=0 THEN :main ELSE :alternate END),:minutes FROM slots WHERE i<CAST(:times AS INTEGER) ON CONFLICT(day,clock) DO NOTHING", {start:$start,clock:$clock,times:$times,minutes:$minutes,main:$main,alternate:$alternate})
+result = schedule.status == "success" ? Text("新增 " + schedule.data.changes + " 次训练，已安排的时段会保留。","success") : null
+workouts = Query("SELECT id,title,day || '  ' || clock AS subtitle, minutes || ' 分钟' AS value, CASE done WHEN 1 THEN '已打卡' ELSE '待训练' END AS badge FROM workouts ORDER BY day,clock", {}, {rows:[]})
+progress = Query("SELECT count(*) AS total,coalesce(sum(done),0) AS completed,printf('已打卡 %d / %d 次',sum(done),count(*)) AS label FROM workouts", {}, {rows:[]})
+agenda = Card([meter, Records(workouts.rows,$session,"生成计划后，在这里选一项训练打卡。"), sessionActions, calendar], "训练日程")
+meter = @Count(workouts.rows) > 0 ? Progress(progress.rows[0].completed, progress.rows[0].total, progress.rows[0].label) : null
+selected = Query("SELECT id,done FROM workouts WHERE id=:id", {id:$session}, {rows:[]})
+sessionActions = @Count(selected.rows) > 0 ? Stack([mark, discard],"row") : null
+mark = Button(selected.rows[0].done == 1 ? "撤销打卡" : "完成打卡", Action([@Run(toggle), @Run(workouts), @Run(selected), @Run(progress)]))
+toggle = Mutation("UPDATE workouts SET done=1-done WHERE id=:id",{id:$session})
+discard = Button("移除安排", Action([@Run(clearSession), @Reset($session), @Run(workouts), @Run(progress), @Run(events)]),"ghost")
+clearSession = Mutation("DELETE FROM workouts WHERE id=:id", {id:$session})
+events = Query("SELECT uid AS id,title,day || 'T' || clock AS start,strftime('%Y-%m-%dT%H:%M',day || ' ' || clock,printf('+%d minutes',minutes)) AS end FROM workouts ORDER BY day,clock", {}, {rows:[]})
+calendar = @Count(events.rows) > 0 ? Stack([CalendarLink(events.rows,"添加到日历"),Text("打开下载的 .ics 文件，确认导入训练日程。","muted")]) : null
+
+$frame = 0
+photos = Query("SELECT id,day AS title,printf('%g kg',weight) AS subtitle,photo AS image FROM measurements WHERE photo IS NOT NULL ORDER BY day,id", {}, {rows:[]})
+movies = @Count(slides.rows) > 0 ? Stack([makeMovie, playback, filmstrip]) : Card([Text("先在身体记录里保存一张状态照片。","muted")],"体重变化视频")
+makeMovie = Stack([render, Text("按记录日期合成全部 " + @Count(slides.rows) + " 张照片，保留原图。","muted")],"row")
+render = Button("生成变化视频",Action([@Run(encode), @Run(saveMovie), @Run(latest)]))
+slides = Query("SELECT day,weight,photo FROM measurements WHERE photo IS NOT NULL ORDER BY day,id", {}, {rows:[]})
+encode = Mutation("Scripts/video.py", {frames:slides.rows})
+saveMovie = Mutation("INSERT INTO videos(path,photos) VALUES(:path,:photos)",{path:encode.data.path,photos:encode.data.photos})
+latest = Query("SELECT path,photos,created FROM videos ORDER BY id DESC LIMIT 1",{},{rows:[]})
+playback = @Count(latest.rows) > 0 ? Card([Video(latest.rows[0].path,"体重变化视频"), Stack([Download(latest.rows[0].path,"下载视频"), Text(latest.rows[0].created + "  ·  " + latest.rows[0].photos + " 张照片","muted")],"row")]) : null
+filmstrip = Stack([Records(photos.rows,$frame,"","tiles"), still])
+still = @Count(snapshot.rows) > 0 ? Image(snapshot.rows[0].photo,"状态照片原图") : null
+snapshot = Query("SELECT photo FROM measurements WHERE id=:id AND photo IS NOT NULL", {id:$frame}, {rows:[]})

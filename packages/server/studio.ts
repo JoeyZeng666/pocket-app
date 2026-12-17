@@ -1,6 +1,6 @@
 import type { ServerResponse } from 'node:http'
 import { AppError, describe, required } from '../runtime/errors.js'
-import { inspectStore, type AppFiles } from '../runtime/files.js'
+import { inspectStore } from '../runtime/files.js'
 import { listAssets, removeAsset } from '../runtime/assets.js'
 import { listScripts, readScript } from '../runtime/scripts.js'
 import type { Workspace } from '../runtime/workspace.js'
@@ -9,6 +9,7 @@ import { applyChange } from '../runtime/change.js'
 import { currentRevision, requireRevision } from '../runtime/revision.js'
 import type { Executor } from '../runtime/execute.js'
 import { generate } from '../studio/generate.js'
+import { localExample } from '../studio/example.js'
 import { settings, type Completion, piCompletion, validateProvider, type Settings } from '../studio/pi.js'
 import { respond, disconnect } from './http.js'
 
@@ -40,7 +41,6 @@ export function studioRoutes(workspace: Workspace, executor: Executor, options: 
 
   return async function studioRequest(
     res: ServerResponse,
-    app: AppFiles,
     name: string,
     get: boolean,
     path: string,
@@ -53,7 +53,7 @@ export function studioRoutes(workspace: Workspace, executor: Executor, options: 
         apps: workspace.list(),
         examples,
         workspace: workspace.root,
-        folder: app.root,
+        folder: name ? workspace.get(name).root : '',
         model,
         fixed,
         assistant,
@@ -74,6 +74,12 @@ export function studioRoutes(workspace: Workspace, executor: Executor, options: 
             })
       return respond(res, { ok: true })
     }
+    if (!get && path === '/api/start') {
+      const title = required(body.title, 'title').trim()
+      const example = body.example === undefined ? undefined : required(body.example, 'example')
+      const created = workspace.start(title, body.locale === 'en' ? 'en' : 'zh', example)
+      return respond(res, { ...created, revision: currentRevision(workspace.get(created.name)) })
+    }
     if (!get && path === '/api/create') {
       const title = required(body.name, 'name').trim()
       workspace.add(title, body.template === undefined ? 'blank' : required(body.template, 'template'), {
@@ -82,6 +88,7 @@ export function studioRoutes(workspace: Workspace, executor: Executor, options: 
       })
       return respond(res, { name: title })
     }
+    const app = workspace.get(name)
     if (get && path === '/api/schema')
       return respond(
         res,
@@ -136,7 +143,9 @@ export function studioRoutes(workspace: Workspace, executor: Executor, options: 
             request,
             emit,
             AbortSignal.any([signal, AbortSignal.timeout(180000)]),
-            complete ?? piCompletion(temporary ?? initial),
+            body.example === undefined
+              ? (complete ?? piCompletion(temporary ?? initial))
+              : localExample(required(body.example, 'example')),
             (...args) => executor.serialize(() => applyChange(...args)),
           )
         } catch (error) {

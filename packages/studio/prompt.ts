@@ -12,10 +12,11 @@ Text(string, "body"|"muted"|"title"|"heading"|"danger"|"success"?)
 Metric(label, value, caption?, "plain"|"accent"|"warm"?)
 Progress(value, max, label?)
 Button(label, Action([...]), "primary"|"secondary"|"danger"|"ghost"?)
-Input(label, $variable, "text"|"number"|"date"|"month"|"search"|"email"|"password"|"textarea"?, placeholder?)
+Input(label, $variable, "text"|"number"|"date"|"time"|"month"|"search"|"email"|"password"|"textarea"?, placeholder?)
 Select(label, $variable, ["All","One","Two"])
 Upload(label, $variable, "file"|"photo"?) stores a relative path. Use photo for JPEG, PNG or WebP only. Image(path, alt?)
 Cover(path, title, eyebrow?, caption?, badge?) for a panoramic local photo with text. Download(path, label) saves a local asset.
+Video(path, label?) plays an existing local MP4. CalendarLink(data.rows, label) exports an iCalendar file. Select a unique stable string id (letters, digits, dot, dash, underscore), title, start and end as YYYY-MM-DDTHH:mm local time.
 Table(data.rows) recommended. Raw data.rows is not a component. Always wrap it in Table, Records or Chart before putting it in a Card. Let columns come from SQL names. Optional second argument is an array of exact case-sensitive SQL result keys, never column labels.
 Records(data.rows, $selectedId, emptyMessage?, "list"|"tiles"?) requires SELECT id, ... AS title, ... AS subtitle, ... AS value, ... AS image, ... AS badge (last four optional), click sets $selectedId to the actual id. Use tiles for photos. Only display each property once, never duplicate it in value, subtitle or badge.
 Chart("donut"|"bar"|"line", data.rows, title?) requires SELECT ... AS label, ... AS value (numeric).
@@ -50,7 +51,7 @@ Return only the two requested sections.`
 
 export const scriptInstructions = `
 Keep existing Scripts/ bindings. When wiring a file, use exactly the requested relative path and input keys. Example:
-crop = Mutation("Scripts/crop.py", {image:$photo,ratio:$ratio})
-run = Button("Crop",Action([@Run(crop)]))
-output = crop.status == "success" ? Image(crop.data.path,"Result") : null
-Input and stdout are JSON objects. A following SQL Mutation can bind :path to crop.data.path after @Run(crop). Never use Query for a script. Do not invent paths, write script contents or execute code.`
+encode = Mutation("Scripts/video.py", {frames:slides.rows})
+run = Button("生成变化视频",Action([@Run(encode)]))
+output = encode.status == "success" ? Video(encode.data.path,"体重变化视频") : null
+Input and stdout are JSON objects. A following SQL Mutation can bind :path to encode.data.path after @Run(encode). Never use Query for a script. Do not invent paths, write script contents or execute code.`

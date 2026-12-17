@@ -33,7 +33,6 @@ class Boundary extends Component<BoundaryProps, { error?: string }> {
   }
 }
 
-const assets = { url: assetURL, upload }
 const previewAssets = {
   url: assetURL,
   async upload(): Promise<never> {
@@ -45,6 +44,19 @@ const previewAssets = {
 const noActions: Record<string, never> = Object.freeze(Object.create(null))
 function AppView({ app, draft }: { app: Current; draft: string | null }) {
   const [message, setMessage] = useState('')
+  const [uploads, setUploads] = useState(0)
+  const assets = {
+    url: assetURL,
+    uploading: uploads > 0,
+    async upload(file: File) {
+      setUploads(n => n + 1)
+      try {
+        return await upload(file)
+      } finally {
+        setUploads(n => n - 1)
+      }
+    },
+  }
   const onError = useCallback((errors: OpenUIError[]) => {
     setMessage(
       errors

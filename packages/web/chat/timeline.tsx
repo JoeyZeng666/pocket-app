@@ -50,6 +50,8 @@ export function Timeline({ run, open }: { run: Run; open: boolean }) {
                 <ToolCall step={step} next={next} result={run.result} active={active} />
               ) : step.type === 'schema' || step.type === 'preview' ? (
                 <Artifact step={step} active={active} />
+              ) : run.example && step.type === 'start' ? (
+                ui('Load local example', '读取本地示例')
               ) : active ? (
                 activity(step)
               ) : (

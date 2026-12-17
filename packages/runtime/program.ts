@@ -85,6 +85,7 @@ function fieldType(name: string, type?: ASTNode) {
 function viewKeys(name: string, columns?: ASTNode) {
   if (name === 'Records') return ['id', 'title']
   if (name === 'Chart') return ['label', 'value']
+  if (name === 'CalendarLink') return ['id', 'title', 'start', 'end']
   return columns?.k === 'Arr' ? columns.els.flatMap(col => (col.k === 'Str' ? [col.v] : [])) : []
 }
 
@@ -131,7 +132,7 @@ function inspectControls(ast: Map<string, ASTNode>, result: Diagnostics, lines: 
             )
         }
       }
-      if (['Records', 'Table', 'Chart'].includes(node.name)) {
+      if (['Records', 'Table', 'Chart', 'CalendarLink'].includes(node.name)) {
         const query = rowsName(node.name === 'Chart' ? value : arg)
         if (query) {
           const keys = viewKeys(node.name, value)

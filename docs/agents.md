@@ -11,33 +11,40 @@ The public interface is a folder plus a CLI. Pi is an example adapter. An agent 
 | Other local agents | Read [the skill](../skills/pocket-app/SKILL.md) and call `node dist/cli/main.js` in the built repository |
 | ChatGPT or another chat client | Provide the [skill](../skills/pocket-app/SKILL.md) and [references](../skills/pocket-app/references/components.md). If the client lacks local execution, ask for two complete text files and apply them on the machine that holds the data. |
 
-The project installers expect a directory that already exists. They refuse to replace a skill. Run `npm ci` and `npm run build` at the root with Node 24.14+ first. The installer copies the compiled CLI, references and examples into the target project. Invoke `node <skill-directory>/runtime/dist/cli/main.js` from that project. An agent's host may require a new session before discovering a skill.
+The project installers expect a directory that already exists. They refuse to replace a skill. Run `npm ci` and `npm run build` at the root with Node 24.14+ first. The installer copies the compiled CLI, references and the health example into the target project. Invoke `node <skill-directory>/runtime/dist/cli/main.js` from that project. An agent's host may require a new session before discovering a skill.
 
 ## Authoring loop
 
-The example below creates a new app. Skip `init` when editing an existing folder. Run the commands from the PocketApp directory. Substitute the path to your skill's bundled CLI or an installed `pocket-app` command.
+Use the user's chosen app folder. If no location was given for a new personal app, ask once and wait for their answer. Keep the runtime and dependencies outside the app. Use a new destination for the example and skip `init` when editing. Run these commands from the built checkout. Replace JOURNAL with the full quoted app path.
 
 ```sh
-node dist/cli/main.js init Books --json
-node dist/cli/main.js inspect Books --json
+node dist/cli/main.js init JOURNAL --example health --empty --json
+node dist/cli/main.js inspect JOURNAL --json
 ```
 
-1. Read `Books/app.oui`. Inspect the table names, columns, CREATE statements, scripts and revision. An inspect result contains no saved rows. Keep drafts in a separate working directory.
-2. Write the whole page into `draft.oui` and any additive schema changes into `schema.sql`. For a complete program see [this notebook](../skills/pocket-app/references/example.md). Submit them together. Replace `REVISION` with the returned hash.
+For a new health journal without changes, skip `apply` and go directly to `check`.
+
+1. Read `JOURNAL/app.oui`. Inspect the table names, columns, CREATE statements, scripts and revision. An inspect result contains no saved rows. Keep drafts in a separate working directory.
+2. Write the whole page into `draft.oui` and any additive schema changes into `schema.sql`. See [the health app](../examples/health/app.oui) and [its schema](../examples/health/schema.sql). Submit them together. Replace `REVISION` with the returned hash.
 
 ```sh
-node dist/cli/main.js apply Books --source draft.oui --file schema.sql --revision REVISION --json
-node dist/cli/main.js check Books --json
-node dist/cli/main.js run Books --json
+node dist/cli/main.js apply JOURNAL --source draft.oui --file schema.sql --revision REVISION --json
+node dist/cli/main.js check JOURNAL --json
+node dist/cli/main.js start JOURNAL --json
+node dist/cli/main.js status JOURNAL --json
 ```
 
 3. Omit `--file` for UI-only edits. Allowed schema changes are `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS` and `ALTER TABLE … ADD COLUMN`. Avoid adding required columns without a default. Reread a conflicting source or schema before merging. A revision tracks source text, database identity and SQLite schema version. Adding a row does not invalidate a pending edit. Apply saves history outside the app.
-4. Keep the server process alive and open the printed URL. Add two distinct records on a test copy. Change one, reload and verify both. For uploads, compare file bytes after reopening the copied folder.
-5. Return the verified folder path and launch instructions. For an unexecuted draft, state what remains unverified.
+4. Use headless Chrome for tests on a disposable copy. Add two distinct records. Change one, reload and verify both. For uploads, compare file bytes after reopening the copied folder.
+5. Stop the test service even on failure. On the real folder, verify `status` and open the printed address after the launcher exits. Show only the final standalone app. Return the working URL and folder. State what remains unverified.
+
+## Service lifetime
+
+`start` checks the app and launches a background loopback server. Later starts reuse its origin. `status` and `stop` communicate over a local named pipe or Unix socket, including when the UI source is damaged. They do not send management requests through the browser. Keep `POCKET_APP_HOME` consistent. Run `node dist/cli/main.js stop JOURNAL` before moving the folder or changing interpreters. Run `node dist/cli/main.js start JOURNAL --open` to reopen. A system restart ends the service. For foreground operation use `run` and leave the process running.
 
 ## Connect an existing script
 
-The authoring agent can turn an existing command into a reusable UI. Supply one entry under `Scripts/`, validate its inputs and use JSON on stdin and stdout. First test the script directly in a disposable app folder. Next declare a `Mutation` and wire `@Run` to a button. After `apply`, use `node dist/cli/main.js script Books makeLabel --file params.json --json` with the actual action ID and values. That command executes the entry once. Test the complete button workflow separately, including rejection, errors and persistence. [A Node example](../skills/pocket-app/references/scripts.md) and the [Python photo studio](demos/photo-studio/README.md) cover both paths.
+The authoring agent can turn an existing command into a reusable UI. Supply one entry under `Scripts/`, validate its inputs and use JSON on stdin and stdout. First test the script directly in a disposable app folder. Next declare a `Mutation` and wire `@Run` to a button. After `apply`, use `node dist/cli/main.js script JOURNAL encode --file params.json --json` with the actual action ID and values. That command executes the entry once. Test the complete button workflow separately, including rejection, errors and persistence. See the [script contract](../skills/pocket-app/references/scripts.md) and the [Python video entry](../examples/health/Scripts/video.py).
 
 Pi can bind an existing entry if you specify the path, inputs and result keys in your request. Its tools cannot create entry files, prepare interpreters or execute scripts. The provider sees the current UI and any paths declared there. The adapter omits script bodies. Browser approval is a local decision.
 
@@ -48,9 +55,9 @@ Pi can bind an existing entry if you specify the path, inputs and result keys in
 ```json
 {
   "code": "SQL_UNKNOWN_COLUMN",
-  "statement": "booksData",
+  "statement": "measurements",
   "line": 8,
-  "message": "no such column: cover_path"
+  "message": "no such column: photo_path"
 }
 ```
 
@@ -63,7 +70,7 @@ From the built project, import the module directly. For an installed npm tarball
 ```js
 import { create, check, startServer } from './dist/runtime/index.js'
 
-const app = create('./my-tasks', 'todo')
+const app = create('./journal', 'health', { sampleData: false })
 const report = check(app.root)
 if (!report.ok) throw Error(JSON.stringify(report.errors))
 const server = await startServer({ dir: app.root })
@@ -75,12 +82,12 @@ To integrate another streaming model, supply `complete(system, prompt, onText, s
 
 ```text
 ===SQL===
-CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY, body TEXT);
+CREATE TABLE IF NOT EXISTS measurements(id INTEGER PRIMARY KEY, day TEXT, weight REAL);
 ===UI===
-root = App([Table(notes.rows)])
-notes = Query("SELECT body AS Note FROM notes ORDER BY id DESC", {}, {rows:[]})
+root = App([Table(log.rows)])
+log = Query("SELECT day AS 日期, weight AS 体重 FROM measurements ORDER BY id DESC", {}, {rows:[]})
 ```
 
 The server previews the UI portion, validates the final pair, and permits one repair for a validation failure. The `complete` callback is trusted local code. Grant it only the capabilities the integration needs.
 
-For a custom adapter, optional arguments five and six report transport retry and resume. Argument seven is a `TurnContext` with `request`, `source`, `tables` and `onTool`. Emit a `ToolEvent` with a stable per-attempt `id`, `name`, `type: "tool"` and one of the phases `preparing`, `running`, `success` or `error`. Redact `input` and `output` before sending them as strings. Supply `durationMs` when known. Only report operations that actually ran. The SDK integration excludes raw messages, credentials and internal reasoning. Pass `assistant: {name, greeting, prompt}` alongside `complete` to label your adapter and prefill a first request. See the [offline festival adapter](demos/cat-festival/play.mjs).
+For a custom adapter, optional arguments five and six report transport retry and resume. Argument seven is a `TurnContext` with `request`, `source`, `tables` and `onTool`. Emit a `ToolEvent` with a stable per-attempt `id`, `name`, `type: "tool"` and one of the phases `preparing`, `running`, `success` or `error`. Redact `input` and `output` before sending them as strings. Supply `durationMs` when known. Only report operations that actually ran. The SDK integration excludes raw messages, credentials and internal reasoning. Pass `assistant: {name, greeting, prompt}` alongside `complete` to label your adapter and prefill a first request.

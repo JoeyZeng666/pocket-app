@@ -1,1 +1,0 @@
-CREATE TABLE IF NOT EXISTS expenses(id INTEGER PRIMARY KEY, name TEXT NOT NULL CHECK(length(trim(name))>0), amount_cents INTEGER NOT NULL CHECK(amount_cents>0), category TEXT NOT NULL CHECK(category IN ('餐饮','出行')), month TEXT NOT NULL CHECK(month GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]'), receipt_path TEXT);

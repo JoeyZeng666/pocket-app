@@ -76,6 +76,15 @@
 .pa-app .pa-download {
   text-decoration: none;
 }
+.pa-app .pa-video {
+  display: block;
+  max-width: 100%;
+  max-height: min(64dvh, 700px);
+  border-radius: 16px;
+  object-fit: contain;
+  background: #122220;
+  margin: auto;
+}
 .pa-app .pa-tiles {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -110,8 +119,10 @@
 .pa-tiles button > :is(img, .lucide-image-off) {
   grid-column: 1/-1;
   width: 100%;
-  height: clamp(114px, 15cqi, 184px);
+  height: auto;
+  aspect-ratio: 4 / 5;
   object-fit: cover;
+  object-position: center;
   background: var(--pa-soft);
 }
 .pa-app .pa-tiles button > span:not(.pa-badge) {

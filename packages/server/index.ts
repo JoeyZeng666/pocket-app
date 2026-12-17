@@ -10,6 +10,7 @@ import { Executor } from '../runtime/execute.js'
 import { Actions } from './actions.js'
 import { disconnect, jsonBody, readBody, respond } from './http.js'
 import { studioRoutes, type StudioOptions } from './studio.js'
+import { serveVideo } from './video.js'
 
 export type ServerOptions = StudioOptions & {
   dir?: string
@@ -79,9 +80,12 @@ export async function startServer(options: ServerOptions) {
       })
       return res.end(path.endsWith('js') ? js : css)
     }
-    if (get && path.startsWith('/asset/')) {
-      const file = readAsset(workspace.get(name).assets, decodeURIComponent(path.slice(7)))
+    if ((get || req.method === 'HEAD') && path.startsWith('/asset/')) {
+      const { assets } = workspace.get(name)
+      const filename = decodeURIComponent(path.slice(7))
       res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'")
+      if (/\.mp4$/i.test(filename)) return serveVideo(req, res, assets, filename)
+      const file = readAsset(assets, filename)
       if (!file.type.startsWith('image/')) res.setHeader('Content-Disposition', 'attachment')
       res.writeHead(200, { 'Content-Type': file.type })
       return res.end(file.bytes)
@@ -98,13 +102,14 @@ export async function startServer(options: ServerOptions) {
     }
 
     const body = get ? {} : await jsonBody(req)
-    const app = workspace.get(name)
-    if (get && path === '/api/revision') return respond(res, { revision: currentRevision(app) })
-    if (get && path === '/api/current') return respond(res, { name, ...actions.current(app) })
+    if (get && path === '/api/revision')
+      return respond(res, { revision: currentRevision(workspace.get(name)) })
+    if (get && path === '/api/current')
+      return respond(res, { name, ...actions.current(workspace.get(name)) })
     if (!get && path === '/api/execute')
-      return respond(res, await actions.execute(app, body, disconnect(res)))
+      return respond(res, await actions.execute(workspace.get(name), body, disconnect(res)))
     if (!edit) throw new AppError('STUDIO_ONLY', 'Requires Studio.', 403)
-    return edit(res, app, name, get, path, body)
+    return edit(res, name, get, path, body)
   }
   server.listen(port, '127.0.0.1')
   await once(server, 'listening')

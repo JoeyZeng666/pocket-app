@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { spawn } from 'node:child_process'
 import { resolve } from 'node:path'
 import { install } from './install.js'
+import { service } from './service.js'
 import { create, examples } from '../runtime/templates.js'
 import { check, checkSource, validated } from '../runtime/check.js'
 import { startServer } from '../server/index.js'
@@ -23,12 +24,16 @@ const help = `PocketApp · local OpenUI apps for coding agents
   pocket-app script <dir> <action-id> [--file <params.json|->] [--json]
   pocket-app apply <dir> --source <draft.oui> [--file <additions.sql>] [--revision <hash>]
   pocket-app run <dir> [--port <n>] [--open] [--lang zh|en]
+  pocket-app start <dir> [--port <n>] [--open] [--json]
+  pocket-app status <dir> [--json]
+  pocket-app stop <dir> [--json]
   pocket-app studio [dir] [--workspace <apps-dir>] [--port <n>] [--open] [--lang zh|en]
   pocket-app template <dir> <new-dir>
   pocket-app history <dir>
   pocket-app skill <codex|claude> [project-dir]
 
 Check before opening an app. Apply validates both files before publishing.
+Start opens a background app service. Run stays in the foreground.
 SQL runs a trusted local setup script in a transaction. Use - to read stdin.
 Script runs a declared local program with your permissions. Review it first.
 Use --json for structured diagnostics. Exit codes: 0 success, 1 failure, 2 invalid app.`
@@ -84,10 +89,16 @@ async function main() {
     const path = install(required(target, 'agent name'), destination || '.')
     return out({ ok: true, path }, 'Installed project skill at ' + path)
   }
-  if (cmd === 'run' || cmd === 'studio') {
-    const dir = cmd === 'run' ? required(target, 'app folder') : target
+  if (cmd === 'run' || cmd === 'studio' || cmd === 'start' || cmd === 'status' || cmd === 'stop') {
     const port = Number(values.port ?? 0)
     if (!Number.isInteger(port) || port < 0 || port > 65535) throw new AppError('USAGE', 'Invalid port.')
+    if (cmd === 'start' || cmd === 'status' || cmd === 'stop') {
+      const state = await service(cmd, required(target, 'app folder'), port)
+      out(state, state.url ?? 'Stopped')
+      if (cmd === 'start' && values.open && state.url) browser(state.url)
+      return
+    }
+    const dir = cmd === 'run' ? required(target, 'app folder') : target
     const running = await startServer({ dir, studio: cmd === 'studio', port, workspace: values.workspace })
     const url = running.url + (values.lang ? '?lang=' + values.lang : '')
     out({ ok: true, url }, 'PocketApp ' + cmd + ' · ' + url)

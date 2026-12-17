@@ -20,10 +20,11 @@ export function useGeneration() {
     prompt: string,
     revision: string,
     { post, refresh }: Pick<SourceState, 'post' | 'refresh'>,
+    example?: string,
   ) {
     if (controller.current) return
     const control = (controller.current = new AbortController())
-    let run: Run = { prompt, started: performance.now(), steps: [] }
+    let run: Run = { prompt, example, started: performance.now(), steps: [] }
     const show = () => setRuns([...runs, run])
     show()
     let scheduled = 0
@@ -57,6 +58,7 @@ export function useGeneration() {
           }
         },
         control.signal,
+        example,
       )
     } catch (e) {
       if (!control.signal.aborted) run = advance(run, { type: 'error', message: (e as Error).message })

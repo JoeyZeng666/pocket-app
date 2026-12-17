@@ -78,7 +78,10 @@ function Plot({ data, line, title }: { data: Point[]; line: boolean; title: stri
   const numbers = data.some(p => !Number.isInteger(p.value)) ? decimal : format
   const low = data.reduce((acc, p) => Math.min(acc, p.value), Infinity)
   const high = data.reduce((acc, p) => Math.max(acc, p.value), -Infinity)
-  const current = Math.min(selection ?? data.findIndex(p => p.value === high), data.length - 1)
+  const current = Math.min(
+    selection ?? (line ? data.length - 1 : data.findIndex(p => p.value === high)),
+    data.length - 1,
+  )
   const point = data[current]
   if (!point) return <Empty />
   const readout = `${point.label} · ${numbers.format(point.value)}`

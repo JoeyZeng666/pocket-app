@@ -148,6 +148,17 @@
   align-items: end;
   gap: 10px;
 }
+.pa-app .pa-stack.row:has(> h1) {
+  align-items: center;
+  justify-content: space-between;
+}
+.pa-app .pa-stack.row:has(> h1) > .pa-stack.row {
+  flex: 0 1 auto;
+  gap: 2px;
+}
+.pa-app .pa-stack.row > .pa-download {
+  width: auto;
+}
 .pa-app .row > .pa-field {
   flex: 1 1 145px;
 }
@@ -658,6 +669,12 @@
   .pa-app .pa-metric {
     padding: 15px 17px;
     gap: 4px;
+  }
+  .pa-app .pa-grid:has(> .pa-metric:nth-child(3):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .pa-app .pa-grid:has(> .pa-metric:nth-child(3):last-child) > .pa-metric:first-child {
+    grid-column: 1/-1;
   }
 }
 @container (max-width: 412px) {

@@ -114,11 +114,11 @@ test('checking and inspecting an existing WAL database preserves its journal mod
     after.close()
   }
 })
-test('Studio can discover and open both festival folders after extraction', async t => {
+test('Studio can discover and open multiple folders with non-ASCII names', async t => {
   const app = fixture(t)
   const workspace = join(app.root, '..')
   const { api } = await serve(t, app.root, { studio: true, workspace })
-  const titles = ['猫猫电影节 · 首轮', '猫猫电影节 · 加赛']
+  const titles = ['健康打卡 · 清晨', '健康打卡 · 傍晚']
   for (const title of titles) init(join(workspace, title))
   const { apps } = await api('api/session')
   for (const title of titles) {

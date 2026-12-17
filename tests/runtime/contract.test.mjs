@@ -158,16 +158,14 @@ test('template is independent and contains no records or attachments', t => {
   }
   assert.throws(() => exportTemplate(a, dest), /new folder/)
 })
-test('physical receipt content and path survive relocation', t => {
+test('photo content and path survive relocation', t => {
   const a = fixture(t),
     b = init(join(a.root, '..', 'Duplicate'))
-  const receipt = readFileSync(
-    new URL('../../examples/expense/asset/161dfc057024420595ce3e34d04000f3.png', import.meta.url),
-  )
-  const { path } = saveAsset(a.assets, 'scan.PNG', receipt)
-  assert.match(path, /^asset\/[a-f0-9-]+\.png$/)
+  const photo = readFileSync(new URL('../../examples/health/asset/track.jpg', import.meta.url))
+  const { path } = saveAsset(a.assets, 'scan.JPG', photo)
+  assert.match(path, /^asset\/[a-f0-9-]+\.jpg$/)
   copyFileSync(join(a.root, path), join(b.root, path))
-  assert.deepEqual(readAsset(b.assets, path.slice(6)).bytes, receipt)
+  assert.deepEqual(readAsset(b.assets, path.slice(6)).bytes, photo)
 })
 test('concurrent file names cannot overwrite an existing attachment', t => {
   const a = fixture(t)

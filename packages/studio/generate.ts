@@ -24,7 +24,7 @@ function reviewDraft(report: Check, request: string) {
   // Only enforce explicit, quoted type/label pairs. Never infer a data model
   // or a field's intended type from a business term such as "price".
   const fields =
-    /\b(text|textarea|date|number|month|email|search|password|select|file)\s+(?:field|input|upload|selector)\s+["“]([^"”\n]+)["”]/gi
+    /\b(text|textarea|date|time|number|month|email|search|password|select|file)\s+(?:field|input|upload|selector)\s+["“]([^"”\n]+)["”]/gi
   for (const [, type, label] of request.matchAll(fields)) {
     if (!type || !label) continue
     const actual = report.fields.find(f => f.label === label)

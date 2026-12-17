@@ -33,9 +33,9 @@ function Welcome({
         ui('Add a category filter', '增加分类筛选'),
       ]
     : [
-        ui('Build a receipt tracker', '做一个带票据照片的记账本'),
-        ui('Create a reading list', '做一个读书清单'),
-        ui('Make a photo gallery', '做一个相册'),
+        ui('Add a form', '添加一个表单'),
+        ui('Show a weekly trend', '用折线图看每周变化'),
+        ui('Attach photos', '支持上传照片'),
       ]
 
   return (

@@ -41,7 +41,6 @@ export function useSource(running: boolean) {
   }
 
   useEffect(() => {
-    void refresh()
     return () => {
       request.current++
     }

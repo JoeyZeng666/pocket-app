@@ -17,7 +17,17 @@ test('local session requires a token and a matching origin', async t => {
 })
 test('standalone app cannot edit source, browse apps or send arbitrary SQL', async t => {
   const { send } = await serve(t, fixture(t).root)
-  for (const op of ['source', 'read', 'schema', 'create', 'generate', 'remove', 'assets', 'provider'])
+  for (const op of [
+    'source',
+    'read',
+    'schema',
+    'start',
+    'create',
+    'generate',
+    'remove',
+    'assets',
+    'provider',
+  ])
     assert.equal((await send('api/' + op, {})).status, 403)
   assert.notEqual((await send('api/current?app=Other')).status, 200)
 })
@@ -46,7 +56,7 @@ test('app names cannot escape the workspace', async t => {
   for (const name of ['..', '..\\more', 'x/y', '.tmp', 'c:', 'NUL', 'NUL.exe', 'name.']) {
     assert.equal((await send('api/create', { name })).status, 400)
   }
-  assert.equal((await api('api/create', { name: '一个示例', template: 'todo' })).name, '一个示例')
+  assert.equal((await api('api/create', { name: '一个示例', template: 'health' })).name, '一个示例')
   assert.equal((await api('api/current?app=' + encodeURIComponent('一个示例'))).ok, true)
 })
 test('read pane does not accept writes', async t => {

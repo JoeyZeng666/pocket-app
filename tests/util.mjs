@@ -29,7 +29,8 @@ export function fixture(t) {
   return app
 }
 export async function serve(t, dir, options = {}) {
-  const server = await startServer({ dir, workspace: join(dir, '..', 'Workspace'), ...options })
+  const workspace = options.workspace ?? join(dir ? join(dir, '..') : temporary(t), 'Workspace')
+  const server = await startServer({ dir, workspace, ...options })
   t.after(() => server.close())
   const html = await (await fetch(server.url)).text()
   const token = html.match(/name="pocket-token" content="([^"]+)"/)[1]

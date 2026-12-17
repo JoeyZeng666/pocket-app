@@ -12,7 +12,7 @@ npx playwright install chromium
 npm run verify
 ```
 
-`npm run verify` checks formatting and fixture hashes, builds TypeScript, bundles the server dependencies and browser, runs the local tests and then the browser workflows. Use `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to select a browser executable. Tests use a local provider fixture. For the crop and travel print integrations, use Python 3.10+, Pillow 10.1+ and a Chinese font and run `npm run test:photo`. Set `POCKET_PYTHON` to the absolute interpreter path when needed.
+`npm run verify` checks formatting and fixture hashes, builds TypeScript, bundles the server dependencies and browser, runs the local tests and then the browser workflows. Use `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to select a browser executable. Tests use a local provider fixture. For video export use Python 3.10+, `python -m pip install "Pillow>=10.1" imageio-ffmpeg` and `npm run test:video`. Set `POCKET_PYTHON` to the absolute interpreter path when needed.
 
 ## Design rules
 

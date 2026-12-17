@@ -1,10 +1,9 @@
 import './check-examples.mjs'
 import { build } from 'esbuild'
-import { chmodSync, writeFileSync, rmSync, renameSync, readFileSync, readdirSync } from 'node:fs'
+import { chmodSync, cpSync, writeFileSync, rmSync, renameSync, readFileSync, readdirSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { resolve, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { buildTemplates } from './templates.mjs'
 
 // Build off to the side. A failed typecheck leaves the last working release intact.
 const target = 'dist'
@@ -29,7 +28,7 @@ try {
   writeFileSync(join(temp, 'runtime/schema.json'), JSON.stringify(library.toJSONSchema()))
   rmSync(join(temp, 'ui'), { recursive: true })
   rmSync(join(temp, 'web'), { force: true, recursive: true })
-  buildTemplates(join(temp, 'runtime/seeds'))
+  cpSync('examples', join(temp, 'runtime/seeds'), { recursive: true })
   // Bundle vendor code into the two modules that need it, keeping our other
   // source files separate. Neither npm nor a package tree is needed at runtime.
   for (const name of ['runtime/program', 'studio/pi']) {

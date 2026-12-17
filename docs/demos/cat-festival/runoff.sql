@@ -1,7 +1,0 @@
-CREATE TABLE IF NOT EXISTS finalists(
-  film_id INTEGER PRIMARY KEY REFERENCES films(id)
-);
-CREATE TABLE IF NOT EXISTS encore(
-  id INTEGER PRIMARY KEY,
-  film_id INTEGER NOT NULL REFERENCES finalists(film_id)
-);

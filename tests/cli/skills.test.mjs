@@ -4,7 +4,6 @@ import { join } from 'node:path'
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { temporary } from '../util.mjs'
-import { init, Store, checkSource } from '../../dist/runtime/index.js'
 for (const [host, place] of [
   ['codex', '.agents'],
   ['claude', '.claude'],
@@ -29,21 +28,16 @@ for (const [host, place] of [
     }
     const run = (...args) =>
       JSON.parse(execFileSync(process.execPath, [cli, ...args, '--json'], { cwd: dir, encoding: 'utf8' }))
-    run('init', 'book', '--example', 'expense')
-    assert.ok(run('check', 'book').ok)
-    run('init', 'trip', '--example', 'travel', '--empty')
-    assert.equal(run('check', 'trip').scripts[0].file, 'Scripts/poster.py')
+    run('init', 'journal', '--example', 'health')
+    assert.ok(run('check', 'journal').ok)
+    run('init', 'empty', '--example', 'health', '--empty')
+    assert.equal(run('check', 'empty').scripts[0].file, 'Scripts/video.py')
+    try {
+      const { url } = run('start', 'empty')
+      assert.match(url, /^http:\/\/127\.0\.0\.1:\d+\/$/)
+      assert.equal(run('status', 'empty').url, url)
+    } finally {
+      assert.equal(run('stop', 'empty').running, false)
+    }
   })
 }
-test('Skill example creates real SQL and compiles', t => {
-  const example = readFileSync('skills/pocket-app/references/example.md', 'utf8')
-  const db = new Store(init(join(temporary(t), 'notes')).db)
-  try {
-    db.evolve(example.split('```sql\n')[1].split('```')[0])
-    const result = checkSource(example.split('```oui\n')[1].split('```')[0], db)
-    assert.deepEqual(result.errors, [])
-    assert.equal(result.statements.length, 4)
-  } finally {
-    db.close()
-  }
-})

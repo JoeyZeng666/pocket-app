@@ -1,6 +1,6 @@
 # Security and recovery
 
-PocketApp is for one person running trusted local folders. Treat an app as a program. Inspect `app.oui`, the schema, `Scripts/` and dependencies before using an unfamiliar folder. Work on a copy of valuable data. The SQLite file, images and recovery history are unencrypted.
+PocketApp is for one person running trusted local folders. Treat an app as a program. Inspect `app.oui`, the schema, `Scripts/` and dependencies before using an unfamiliar folder. Work on a copy of valuable data. The SQLite file, photos, exported videos and recovery history are unencrypted. The health example uses synthetic data. Use an empty copy for personal records. Importing a calendar file can sync training titles and times to the calendar provider you choose.
 
 ## What the runtime checks
 
@@ -8,7 +8,7 @@ PocketApp is for one person running trusted local folders. Treat an app as a pro
 - Standalone `run` can execute only the current revision's declared statement IDs with bound values. It can upload assets. Studio also offers source edits, read-only SQL inspection, creation, file removal and model access. The **Open app** link in Studio changes the view on the same server. For a single-app service with Studio routes disabled use `run`.
 - SQLite authorizes operations during prepare. Query and mutation have separate permissions. File attachment, extension loading, pragmas and multi-statement application requests are blocked. A declared update or delete can still affect every row in its own database. Review predicates, constraints and any pre-existing triggers.
 - The server runs statements in a separate process with an eight-second deadline. Result limits are 10,000 rows and 8 MiB. This does not bound all SQLite memory, disk or CPU use. The CLI and schema validation run locally with your account's privileges.
-- Files use a flat `asset/` namespace. Uploads have random names, a 12 MiB limit and basic content checks. Expected application files and served assets must be regular files. Content checks cannot determine that a PDF, image or text file is safe to open. Avoid untrusted folders and concurrent filesystem changes.
+- Files use a flat `asset/` namespace. Uploads have random names, a 12 MiB limit and basic content checks. Expected application files and served assets must be regular files. Content checks cannot determine that a PDF, image, video or text file is safe to open. Avoid untrusted folders and concurrent filesystem changes.
 
 ## Trusted scripts
 
