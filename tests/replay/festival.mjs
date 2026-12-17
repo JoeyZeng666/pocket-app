@@ -148,8 +148,27 @@ export async function festival(chrome, dir, capture) {
     verifyFiles(app.root)
     cpSync(app.root, runoff, { recursive: true })
     await shot('upgraded', 1.7)
-    await button(frame, '开启加赛').click()
+    // Hold the updated lineup until the new headline has rendered. First-round
+    // rows must never label the two qualifying contestants as eliminated.
+    const gate = Promise.withResolvers()
+    const endpoint = '**/api/execute*'
+    const holdLineup = async route => {
+      if (route.request().postDataJSON().id === 'lineup') await gate.promise
+      await route.continue()
+    }
+    await page.route(endpoint, holdLineup)
+    try {
+      await button(frame, '开启加赛').click()
+      await frame.getByText('加赛中 · 谁先拿到两票？', { exact: true }).waitFor()
+      assert.equal(await frame.getByText('止步首轮', { exact: true }).count(), 0)
+      assert.equal(await button(frame, '投给汤圆').count(), 0)
+    } finally {
+      gate.resolve()
+      await page.unrouteAll({ behavior: 'wait' })
+    }
     await frame.getByText('止步首轮', { exact: true }).waitFor()
+    await button(frame, '加赛投给汤圆').waitFor()
+    await button(frame, '加赛投给柚子').waitFor()
     assert.equal(await button(frame, '加赛投给墨墨').count(), 0)
     assert.equal(await button(frame, '投给汤圆').count(), 0)
     assert.deepEqual(
