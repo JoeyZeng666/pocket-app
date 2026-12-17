@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { readdirSync, readFileSync, writeFileSync, cpSync } from 'node:fs'
+import { readdirSync, readFileSync, writeFileSync, cpSync, symlinkSync, rmdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { create } from '../../dist/runtime/index.js'
@@ -144,6 +144,39 @@ test(
   },
 )
 
+function encode(cwd, frames) {
+  return spawnSync(python, ['Scripts/video.py'], {
+    cwd,
+    input: JSON.stringify({ frames }),
+    encoding: 'utf8',
+    env: { ...process.env, PYTHONUTF8: '1' },
+    timeout: 15000,
+    windowsHide: true,
+  })
+}
+
+test('a parent alias is portable but the asset directory itself cannot be redirected', t => {
+  const root = temporary(t)
+  const dir = join(root, 'actual')
+  const app = create(join(dir, 'journal'), 'health')
+  const mode = process.platform === 'win32' ? 'junction' : 'dir'
+  const alias = join(root, 'alias')
+  symlinkSync(dir, alias, mode)
+  const frames = [{ day: '2028-02-29', weight: 62, photo: 'asset/track.jpg' }]
+  const result = encode(join(alias, 'journal'), frames)
+  assert.equal(result.status, 0, result.stderr)
+  assert.equal(JSON.parse(result.stdout).photos, 1)
+
+  const linked = create(join(root, 'linked'), 'health', { sampleData: false })
+  rmdirSync(linked.assets)
+  symlinkSync(app.assets, linked.assets, mode)
+  const before = readdirSync(app.assets)
+  const rejected = encode(linked.root, frames)
+  assert.equal(rejected.status, 1)
+  assert.match(rejected.stderr, /附件目录/)
+  assert.deepEqual(readdirSync(app.assets), before)
+})
+
 test('bad dates, weights, references and damaged photos leave no partial exports', t => {
   const app = create(join(temporary(t), 'invalid'), 'health')
   writeFileSync(join(app.assets, 'bad.jpg'), 'not an image')
@@ -159,14 +192,7 @@ test('bad dates, weights, references and damaged photos leave no partial exports
     [{ ...good, photo: 'asset/missing.jpg' }],
     [good, { ...good, photo: 'asset/bad.jpg' }],
   ]) {
-    const result = spawnSync(python, ['Scripts/video.py'], {
-      cwd: app.root,
-      input: JSON.stringify({ frames }),
-      encoding: 'utf8',
-      env: { ...process.env, PYTHONUTF8: '1' },
-      timeout: 15000,
-      windowsHide: true,
-    })
+    const result = encode(app.root, frames)
     assert.equal(result.status, 1, result.error?.message)
     assert.equal(result.stdout, '')
     assert.ok(result.stderr.trim())

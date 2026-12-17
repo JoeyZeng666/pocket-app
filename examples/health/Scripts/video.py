@@ -39,7 +39,7 @@ def read_frames(data):
     rows = data.get("frames") if isinstance(data, dict) else None
     if not isinstance(rows, list) or not rows:
         raise ValueError("请先保存至少一张状态照片。")
-    if ASSETS.is_symlink() or ASSETS.resolve() != Path.cwd() / ASSETS:
+    if ASSETS.is_symlink() or ASSETS.resolve() != Path.cwd().resolve() / ASSETS:
         raise ValueError("请使用应用自己的附件目录。")
     for row in rows:
         if not isinstance(row, dict):
